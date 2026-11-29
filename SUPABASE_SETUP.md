@@ -9,9 +9,9 @@ Nothing in this repository contains Supabase credentials.
 ## 1. Create the Supabase project
 
 1. Create a project at <https://supabase.com/dashboard>.
-2. Note the **Project URL** (`https://<ref>.supabase.co`).
-3. Open **Project Settings → API** and copy the **publishable key** (`sb_publishable_…`). Older projects label this as the `anon` key. Both are accepted by the app.
-4. **Never** copy the `service_role` or secret key into frontend configuration. The app only needs the publishable key; elevated operations are performed by database functions.
+2. Copy the **Project URL** (`https://<ref>.supabase.co`) from the project’s **Connect** dialog. It is also shown under **Settings → API Settings** (older dashboards: **Settings → API**).
+3. In the same **Connect** dialog, copy the **publishable key** (`sb_publishable_…`). You can also find it under **Settings → API Keys → Publishable and secret API keys**. If the project only has legacy keys, use **Create new API keys** there; the existing `anon` key keeps working and is accepted as a fallback by this app, but the publishable key is preferred.
+4. **Never** copy a `service_role`, `sb_secret_…`, or secret key into frontend configuration. The app only needs the publishable key; elevated operations are performed by database functions.
 
 ---
 
@@ -33,6 +33,42 @@ Run it. It creates:
 
 The migration is idempotent enough to re-run: tables, policies, triggers and functions use `if not exists` / `drop ... if exists` where appropriate.
 
+If you already ran an earlier copy of this migration, run only this patch in the SQL editor to pick up the invite-code and participant-deletion fixes:
+
+```sql
+create or replace function public.generate_invite_code()
+returns text
+language sql
+volatile
+set search_path = public
+as $$
+  select substr(replace(gen_random_uuid()::text, '-', ''), 1, 24);
+$$;
+
+create or replace function public.release_participant_juz()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.khatmah_juz
+  set assigned_to = null,
+      status = 'available',
+      completed_at = null,
+      updated_by = null,
+      updated_at = now()
+  where khatmah_id = old.khatmah_id and assigned_to = old.id;
+  return old;
+end;
+$$;
+
+drop trigger if exists khatmah_participants_release_juz on public.khatmah_participants;
+create trigger khatmah_participants_release_juz
+  before delete on public.khatmah_participants
+  for each row execute function public.release_participant_juz();
+```
+
 ---
 
 ## 3. Enable anonymous sign-ins
@@ -51,14 +87,14 @@ The app calls `signInAnonymously()` only when there is no existing session, so a
 
 ## 4. Configure the frontend
 
-Create `.env.local` in the project root:
+Create `.env.local` in the project root (it is git-ignored; do not commit it):
 
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
 ```
 
-For older projects you may use `VITE_SUPABASE_ANON_KEY` instead.
+For older projects you may use `VITE_SUPABASE_ANON_KEY` instead. `.env.example` is the checked-in placeholder file and contains no real credentials.
 
 Then restart the dev server:
 
@@ -85,7 +121,7 @@ Build settings remain:
 - Build command: `npm run build`
 - Build output directory: `dist`
 
-`public/_redirects` is copied into `dist` and allows deep links such as `/khatmah/<invite-code>` and `/reader/2` to load the React app.
+After adding or changing variables, trigger a new deployment: Vite embeds these values at build time, so an old build will not pick them up. `public/_redirects` is copied into `dist` and allows deep links such as `/khatmah/<invite-code>` and `/reader/2` to load the React app.
 
 ---
 
@@ -95,7 +131,7 @@ The migration adds `khatmahs`, `khatmah_participants` and `khatmah_juz` to the `
 
 If events do not arrive:
 
-- confirm the tables are in **Database → Publications → supabase_realtime**
+- confirm the tables are in **Database → Publications → supabase_realtime** (or **Database → Realtime** in newer dashboards)
 - confirm Realtime is enabled for the project
 - check the browser console for channel `CHANNEL_ERROR`
 - use the in-app **Refresh** button; network interruptions are handled by refetching on reconnect

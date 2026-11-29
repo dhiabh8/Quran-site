@@ -10,6 +10,11 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+
+# Local secrets — .env.example is the only env file that should be committed.
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files

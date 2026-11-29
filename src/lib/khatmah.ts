@@ -31,10 +31,11 @@ export async function ensureAnonymousIdentity(): Promise<string> {
 export async function getKhatmahPreview(inviteCode: string): Promise<KhatmahPreview> {
   const client = requireSupabase()
   const { data, error } = await client.rpc('get_khatmah_preview', { p_invite_code: inviteCode.trim() })
-  if (error || !data) {
+  const row = Array.isArray(data) ? data[0] : data
+  if (error || !row) {
     throw new Error('This invitation link is invalid or the Khatmah is no longer available.')
   }
-  return data as KhatmahPreview
+  return row as KhatmahPreview
 }
 
 export async function getKhatmahSnapshot(id: string): Promise<KhatmahSnapshot> {

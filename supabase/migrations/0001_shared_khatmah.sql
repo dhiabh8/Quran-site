@@ -56,11 +56,11 @@ create table if not exists public.khatmah_juz (
   updated_at timestamptz not null default now(),
   constraint khatmah_juz_unique_number unique (khatmah_id, juz_number),
   -- No ON DELETE action here: SET NULL would also try to null the NOT NULL
-  -- khatmah_id column of this composite key. Participant deletion is not
-  -- exposed to clients; group deletion cascades from khatmahs instead.
+  -- khatmah_id column of this composite key. A BEFORE DELETE trigger on
+  -- participants releases assigned juz first (see release_participant_juz).
   constraint khatmah_juz_assignee_same_group
-    foreign key (assigned_to, khatmah_id)
-    references public.khatmah_participants (id, khatmah_id),
+    foreign key (khatmah_id, assigned_to)
+    references public.khatmah_participants (khatmah_id, id),
   constraint khatmah_juz_state_valid check (
     (status = 'available' and assigned_to is null and completed_at is null)
     or (status in ('assigned', 'in_progress') and assigned_to is not null and completed_at is null)
@@ -76,13 +76,15 @@ create index if not exists khatmah_juz_status_idx on public.khatmah_juz (khatmah
 -- Internal helpers
 -- ---------------------------------------------------------------------------
 
+-- gen_random_uuid() is built into Postgres, so this works even when pgcrypto
+-- lives in Supabase's `extensions` schema instead of `public`.
 create or replace function public.generate_invite_code()
 returns text
 language sql
 volatile
 set search_path = public
 as $$
-  select encode(gen_random_bytes(12), 'hex');
+  select substr(replace(gen_random_uuid()::text, '-', ''), 1, 24);
 $$;
 
 create or replace function public.is_khatmah_member(p_khatmah_id uuid)
@@ -187,6 +189,31 @@ create trigger khatmah_participants_guard_identity
   before update on public.khatmah_participants
   for each row execute function public.guard_participant_identity();
 
+-- A deleted participant (or auth user) must release its juz before the
+-- composite FK is checked, so group deletion cascades keep all 30 juz rows.
+create or replace function public.release_participant_juz()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.khatmah_juz
+  set assigned_to = null,
+      status = 'available',
+      completed_at = null,
+      updated_by = null,
+      updated_at = now()
+  where khatmah_id = old.khatmah_id and assigned_to = old.id;
+  return old;
+end;
+$$;
+
+drop trigger if exists khatmah_participants_release_juz on public.khatmah_participants;
+create trigger khatmah_participants_release_juz
+  before delete on public.khatmah_participants
+  for each row execute function public.release_participant_juz();
+
 -- ---------------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------------
@@ -199,12 +226,6 @@ drop policy if exists "members can view their khatmahs" on public.khatmahs;
 create policy "members can view their khatmahs"
   on public.khatmahs for select to authenticated
   using (public.is_khatmah_member(id));
-
-drop policy if exists "owners manage their khatmahs" on public.khatmahs;
-create policy "owners manage their khatmahs"
-  on public.khatmahs for update to authenticated
-  using (creator_id = auth.uid())
-  with check (creator_id = auth.uid());
 
 drop policy if exists "members can view participants" on public.khatmah_participants;
 create policy "members can view participants"
@@ -225,8 +246,6 @@ create policy "members can view juz"
 -- No insert/delete/update policies on khatmah_juz: all writes use RPCs below.
 
 grant usage on schema public to anon, authenticated;
-grant select on public.khatmahs, public.khatmah_participants, public.khatmah_juz to authenticated;
-grant update (display_name) on public.khatmah_participants to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Public RPCs
@@ -607,6 +626,20 @@ as $$
     where p.khatmah_id = k.id and p.user_id = auth.uid() limit 1) desc;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Table Privileges
+-- ---------------------------------------------------------------------------
+
+revoke all on public.khatmahs from anon, authenticated;
+revoke all on public.khatmah_participants from anon, authenticated;
+revoke all on public.khatmah_juz from anon, authenticated;
+
+grant select on public.khatmahs,
+  public.khatmah_participants,
+  public.khatmah_juz to authenticated;
+
+grant update (display_name)
+  on public.khatmah_participants to authenticated;
 -- ---------------------------------------------------------------------------
 -- Privileges
 -- ---------------------------------------------------------------------------

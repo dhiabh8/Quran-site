@@ -116,7 +116,7 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
           <h3>Setup required</h3>
           <p>
             Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to{' '}
-            <code>.env</code>, apply the SQL migration in <code>supabase/migrations</code>, then
+            <code>.env.local</code>, apply the SQL migration in <code>supabase/migrations</code>, then
             follow <code>SUPABASE_SETUP.md</code>. Nothing is sent anywhere until you do.
           </p>
         </div>
