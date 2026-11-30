@@ -18,9 +18,9 @@
 
 .khatmah-teaser-copy h2 {
   margin: 8px 0 2px;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Tajawal', sans-serif;
   font-size: clamp(25px, 2.8vw, 34px);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .khatmah-teaser-ar {
@@ -35,9 +35,10 @@
 .khatmah-teaser-text {
   max-width: 640px;
   margin: 0;
+  font-family: 'Tajawal', sans-serif;
   color: var(--text-soft);
-  font-size: 13px;
-  line-height: 1.8;
+  font-size: 14px;
+  line-height: 1.9;
 }
 
 .khatmah-setup-note {

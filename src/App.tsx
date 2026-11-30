@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AudioBar } from './components/AudioBar'
 import { Bookmarks } from './components/Bookmarks'
+import { BottomNav } from './components/BottomNav'
 import { FeelingResults } from './components/FeelingResults'
 import { FeelingsHome } from './components/FeelingsHome'
 import { Home } from './components/Home'
@@ -16,6 +17,7 @@ import { Surahs } from './components/Surahs'
 import { Tasbih } from './components/Tasbih'
 import { Topbar } from './components/Topbar'
 import { fetchAudioForAyah, fetchAudioForSurah, fetchSurahs } from './lib/api'
+import { formatCount, ui } from './lib/i18n'
 import { applyServiceWorkerUpdate } from './lib/pwa'
 import { buildRoute, parseRoute, pushRoute } from './lib/router'
 import { isSupabaseConfigured } from './lib/supabase'
@@ -34,15 +36,15 @@ import { useStoredState } from './lib/useStoredState'
 import { useReadingProgress } from './lib/useReadingProgress'
 
 const VIEW_TITLES: Record<View, string> = {
-  home: 'Overview',
-  surahs: 'All Surahs',
-  juz: 'Juz Index',
-  tasbih: 'Tasbih',
-  bookmarks: 'Bookmarks',
+  home: ui.topbar.home,
+  surahs: ui.topbar.surahs,
+  juz: ui.topbar.juz,
+  tasbih: ui.topbar.tasbih,
+  bookmarks: ui.topbar.bookmarks,
   reader: '',
-  feelings: 'How are you feeling?',
-  khatmahs: 'Shared Khatmah',
-  khatmah: 'Shared Khatmah',
+  feelings: ui.topbar.feelings,
+  khatmahs: ui.topbar.khatmahs,
+  khatmah: ui.topbar.khatmah,
 }
 
 const initialRoute = parseRoute(window.location.pathname)
@@ -96,7 +98,7 @@ export default function App() {
         if (active) setSurahs(data)
       })
       .catch(() => {
-        if (active) showToast('Could not load surahs. Check your connection.')
+        if (active) showToast(ui.messages.surahsError)
       })
       .finally(() => {
         if (active) setSurahsLoading(false)
@@ -267,11 +269,11 @@ export default function App() {
       }))
 
     if (additions.length === 0) {
-      showToast('All these verses are already saved')
+      showToast(ui.messages.allVersesSaved)
       return
     }
     setBookmarks((current) => [...additions.filter((item) => !current.some((saved) => saved.key === item.key)), ...current])
-    showToast(`${additions.length} verse${additions.length === 1 ? '' : 's'} saved to bookmarks`)
+    showToast(`${formatCount(additions.length)} ${ui.pages.ayah} · ${ui.messages.versesSaved}`)
   }
 
   const updateSettings = (patch: Partial<Settings>) => setSettings((current) => ({ ...current, ...patch }))
@@ -284,7 +286,7 @@ export default function App() {
         ? current.filter((item) => item.key !== key)
         : [{ ...bookmark, key, createdAt: Date.now() }, ...current],
     )
-    showToast(exists ? 'Bookmark removed' : 'Ayah bookmarked')
+    showToast(exists ? ui.messages.bookmarkRemoved : ui.messages.bookmarked)
   }
 
   const playAyah = useCallback(
@@ -350,7 +352,7 @@ export default function App() {
           void element.play().catch(() => setIsPlaying(false))
         })
         .catch(() => {
-          if (request === audioRequestRef.current) showToast('Audio is unavailable for this verse')
+          if (request === audioRequestRef.current) showToast(ui.messages.audioUnavailable)
         })
     },
     [settings.reciter, showToast],
@@ -398,7 +400,7 @@ export default function App() {
     }
   }
 
-  const audioSurahName = surahs.find((item) => item.number === audioSurah)?.englishName || 'Quran'
+  const audioSurahName = surahs.find((item) => item.number === audioSurah)?.name.replace('سُورَةُ ', '') || ui.messages.quran
 
   return (
     <div className="app-shell">
@@ -416,7 +418,7 @@ export default function App() {
           view={view}
           title={VIEW_TITLES[view]}
           onBack={() => navigate(view === 'feelings' ? 'home' : view === 'khatmah' ? 'khatmahs' : 'surahs')}
-          backLabel={view === 'feelings' ? 'Home' : view === 'khatmah' ? 'Shared Khatmah' : undefined}
+          backLabel={view === 'feelings' ? ui.nav.home : view === 'khatmah' ? ui.nav.sharedKhatmah : undefined}
           onSearch={() => setSearchOpen(true)}
           onSettings={() => setSettingsOpen(true)}
           onMenu={() => setSidebarOpen(true)}
@@ -436,20 +438,22 @@ export default function App() {
               bookmarksCount={bookmarks.length}
               onOpenSurah={(number, ayah) => openSurah(number, ayah)}
               onNavigate={navigate}
+              onSearch={() => setSearchOpen(true)}
               onToast={showToast}
               readingProgress={readingProgressState}
               onStartKhatmah={(days) => {
-                const pos = lastRead ?? { surah: 1, ayah: 1, surahName: 'Al-Faatiha', timestamp: Date.now() }
+                const surahName = surahs.find((item) => item.number === 1)?.name || 'سُورَةُ الفَاتِحَةِ'
+                const pos = lastRead ?? { surah: 1, ayah: 1, surahName, timestamp: Date.now() }
                 startKhatmahPlan(days, pos)
-                showToast('Khatmah started')
+                showToast(ui.khatmah.startedToast)
               }}
               onCompleteKhatmah={() => {
                 completeKhatmahPlan()
-                showToast('Khatmah completed')
+                showToast(ui.khatmah.completedToast)
               }}
               onAbandonKhatmah={() => {
                 abandonKhatmahPlan()
-                showToast('Khatmah plan reset')
+                showToast(ui.khatmah.resetToast)
               }}
               feelings={<FeelingsHome onSelect={openFeeling} recent={recentFeelings} />}
               khatmah={<KhatmahHome configured={isSupabaseConfigured} onOpen={() => navigate('khatmahs')} />}
@@ -529,8 +533,10 @@ export default function App() {
           )}
 
           <footer className="site-footer">
-            <span>نور · Quran Explorer</span>
-            <span>Made with care by <strong>Dhia</strong></span>
+            <span>نور · مستكشف القرآن</span>
+            <span>
+              {ui.home.madeBy} <strong>Dhia</strong>
+            </span>
           </footer>
         </main>
       </div>
@@ -587,6 +593,12 @@ export default function App() {
           onClose={stopAudio}
         />
       )}
+
+      <BottomNav
+        view={view}
+        onNavigate={navigate}
+        onSettings={() => setSettingsOpen(true)}
+      />
 
       {toast && <div className="toast">{toast}</div>}
 

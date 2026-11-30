@@ -1,5 +1,6 @@
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import { FEELINGS, getFeeling } from '../lib/feelings'
+import { ui } from '../lib/i18n'
 import type { FeelingId } from '../lib/types'
 import './feelings.css'
 import { FeelingIcon } from './FeelingIcon'
@@ -17,31 +18,29 @@ export function FeelingsHome({ onSelect, recent }: FeelingsHomeProps) {
       <div className="feelings-intro">
         <div>
           <span className="section-kicker">
-            <Sparkles size={13} /> QURAN BY FEELINGS
+            <Sparkles size={13} /> {ui.feelings.kicker}
           </span>
-          <h2 id="feelings-heading">How are you feeling today?</h2>
-          <p className="feelings-intro-ar" dir="rtl" lang="ar">
-            كيف تشعر اليوم؟
+          <h2 id="feelings-heading" dir="rtl" lang="ar">
+            {ui.feelings.heading}
+          </h2>
+          <p className="feelings-intro-subtitle" dir="rtl" lang="ar">
+            {ui.feelings.subtitle}
           </p>
-          <p className="feelings-intro-subtitle">
-            Find comfort, reflection and guidance through the words of Allah.
-          </p>
-          <p className="feelings-intro-ar feelings-intro-ar--small" dir="rtl" lang="ar">
-            اختر شعورك، واكتشف آيات تتدبّر معانيها.
+          <p className="feelings-intro-note" dir="rtl" lang="ar">
+            {ui.feelings.note}
           </p>
         </div>
-        <p className="feelings-intro-note">
-          A quiet way to connect with the Qur’an. Selections are for spiritual reflection, not
-          medical or psychological advice.
-        </p>
+        <span className="feelings-intro-count" aria-hidden="true">
+          {String(FEELINGS.length).padStart(2, '0')}
+        </span>
       </div>
 
       {recentFeelings.length > 0 && (
-        <div className="feelings-recent">
-          <span>Recently explored</span>
+        <div className="feelings-recent" dir="rtl">
+          <span>{ui.feelings.recent}</span>
           {recentFeelings.map((feeling) => (
-            <button key={feeling.id} onClick={() => onSelect(feeling.id)} className="feelings-recent-chip">
-              {feeling.label}
+            <button key={feeling.id} onClick={() => onSelect(feeling.id)} className="feelings-recent-chip" dir="rtl" lang="ar">
+              {feeling.arabic}
             </button>
           ))}
         </div>
@@ -53,17 +52,15 @@ export function FeelingsHome({ onSelect, recent }: FeelingsHomeProps) {
             key={feeling.id}
             className="feeling-card"
             onClick={() => onSelect(feeling.id)}
-            aria-label={`${feeling.label} — ${feeling.arabic}. ${feeling.description}`}
+            aria-label={`${feeling.arabic} — ${feeling.descriptionAr}`}
           >
             <span className="feeling-card-icon">
               <FeelingIcon id={feeling.id} />
             </span>
             <span className="feeling-card-text">
-              <strong>{feeling.label}</strong>
-              <span className="feeling-card-arabic" dir="rtl" lang="ar">
-                {feeling.arabic}
-              </span>
-              <small>{feeling.description}</small>
+              <strong dir="rtl" lang="ar">{feeling.arabic}</strong>
+              <span className="feeling-card-en" dir="ltr">{feeling.label}</span>
+              <small dir="rtl" lang="ar">{feeling.descriptionAr}</small>
             </span>
             <ArrowLeft size={16} className="feeling-card-arrow" aria-hidden="true" />
           </button>

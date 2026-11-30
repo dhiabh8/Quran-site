@@ -1,6 +1,12 @@
-import { Flame, Target, Trophy, BookOpenCheck, RotateCcw } from 'lucide-react'
+import { BookOpenCheck, Check, RotateCcw, Target, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { calculateStreak, getLocalDateKey, hasReadToday, type ReadingProgressState } from '../lib/readingProgress'
+import { formatCount, ui } from '../lib/i18n'
+import {
+  calculateStreak,
+  getLocalDateKey,
+  hasReadToday,
+  type ReadingProgressState,
+} from '../lib/readingProgress'
 
 interface ReadingProgressCardProps {
   progress: ReadingProgressState
@@ -37,42 +43,47 @@ export function ReadingProgressCard({
   }, [activePlan, todayKey])
 
   const planPercent = activePlan ? Math.min(100, Math.round((planDaysElapsed / activePlan.targetDays) * 100)) : 0
+  const activeSurah = activePlan
+    ? progress.activityByDate[todayKey]?.surahName || activePlan.currentSurahName
+    : ''
 
   return (
-    <section className="reading-progress-card" aria-label="Reading streak and khatmah">
+    <section className="reading-progress-card" aria-label={ui.khatmah.title}>
       <div className="reading-progress-head">
         <div>
-          <span className="section-kicker">READING JOURNEY</span>
-          <h2>Streak & Khatmah</h2>
-          <p className="reading-progress-subtitle">
-            {readToday ? 'You have read today. Keep the momentum going.' : 'Read any ayah today to keep your streak alive.'}
+          <span className="section-kicker">
+            <Target size={13} /> {ui.khatmah.kicker}
+          </span>
+          <h2 dir="rtl" lang="ar">{ui.khatmah.title}</h2>
+          <p className="reading-progress-subtitle" dir="rtl" lang="ar">
+            {ui.khatmah.subtitle}
           </p>
         </div>
         <button className="text-button" onClick={onContinue}>
-          <BookOpenCheck size={16} /> Continue
+          <BookOpenCheck size={16} /> {ui.streak.action}
         </button>
       </div>
 
       <div className="reading-progress-grid">
         <div className="reading-stat">
-          <div className="reading-stat-icon reading-stat-icon--gold"><Flame size={18} /></div>
+          <div className="reading-stat-icon reading-stat-icon--gold"><Trophy size={18} /></div>
           <div>
-            <strong>{streak.current}</strong>
-            <span>Day streak</span>
+            <strong>{formatCount(streak.current)}</strong>
+            <span>{ui.streak.current}</span>
           </div>
         </div>
         <div className="reading-stat">
-          <div className="reading-stat-icon"><Trophy size={18} /></div>
+          <div className="reading-stat-icon"><Check size={18} /></div>
           <div>
-            <strong>{streak.best}</strong>
-            <span>Best streak</span>
+            <strong>{formatCount(completedCount)}</strong>
+            <span>{ui.home.personalKhatmah}</span>
           </div>
         </div>
-        <div className="reading-stat">
-          <div className="reading-stat-icon reading-stat-icon--blue"><Target size={18} /></div>
+        <div className="reading-stat reading-stat--muted">
+          <div className="reading-stat-icon reading-stat-icon--blue"><BookOpenCheck size={18} /></div>
           <div>
-            <strong>{completedCount}</strong>
-            <span>Khatmahs completed</span>
+            <strong>{readToday ? formatCount(1) : formatCount(0)}</strong>
+            <span>{ui.streak.daysRead}</span>
           </div>
         </div>
       </div>
@@ -82,45 +93,57 @@ export function ReadingProgressCard({
           <>
             <div className="khatmah-panel-head">
               <div>
-                <strong>Active Khatmah</strong>
-                <p>
-                  Day {Math.min(planDaysElapsed, activePlan.targetDays)} of {activePlan.targetDays} · Started {activePlan.startDate}
+                <strong dir="rtl" lang="ar">{ui.khatmah.active}</strong>
+                <p dir="rtl" lang="ar">
+                  {ui.khatmah.day} {formatCount(Math.min(planDaysElapsed, activePlan.targetDays))} / {formatCount(activePlan.targetDays)}
+                  {' · '}
+                  {ui.khatmah.started} <span dir="ltr">{activePlan.startDate}</span>
                 </p>
               </div>
-              <span className="khatmah-percent">{planPercent}%</span>
+              <span className="khatmah-percent">{formatCount(planPercent)}%</span>
             </div>
-            <div className="khatmah-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={activePlan.targetDays} aria-valuenow={Math.min(planDaysElapsed, activePlan.targetDays)}>
+            <div
+              className="khatmah-progress-track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={activePlan.targetDays}
+              aria-valuenow={Math.min(planDaysElapsed, activePlan.targetDays)}
+            >
               <div className="khatmah-progress-fill" style={{ width: `${planPercent}%` }} />
             </div>
-            <p className="khatmah-current">
-              Current position: <b>{activePlan.currentSurahName}</b> · Ayah {activePlan.currentAyah}
+            <p className="khatmah-current" dir="rtl" lang="ar">
+              {ui.khatmah.position}: <b>{activeSurah}</b> · {ui.pages.ayah} {formatCount(activePlan.currentAyah)}
             </p>
             <div className="khatmah-actions">
-              <button className="install-button khatmah-action-primary" onClick={onCompleteKhatmah}>Mark Khatmah Complete</button>
-              <button className="khatmah-action-secondary" onClick={onAbandonKhatmah}><RotateCcw size={14} /> Reset plan</button>
+              <button className="khatmah-action-primary" onClick={onCompleteKhatmah}>
+                <Check size={15} /> {ui.khatmah.complete}
+              </button>
+              <button className="khatmah-action-secondary" onClick={onAbandonKhatmah}>
+                <RotateCcw size={14} /> {ui.khatmah.reset}
+              </button>
             </div>
           </>
         ) : (
           <>
             <div className="khatmah-panel-head">
               <div>
-                <strong>Start a Khatmah</strong>
-                <p>Set a target and track your journey locally on this device.</p>
+                <strong dir="rtl" lang="ar">{ui.khatmah.startTitle}</strong>
+                <p dir="rtl" lang="ar">{ui.khatmah.startBody}</p>
               </div>
             </div>
-            <div className="khatmah-targets" role="group" aria-label="Khatmah target days">
+            <div className="khatmah-targets" role="group" aria-label={ui.khatmah.targets}>
               {TARGET_PRESETS.map((days) => (
                 <button
                   key={days}
                   className={`khatmah-target ${targetDays === days ? 'khatmah-target--active' : ''}`}
                   onClick={() => setTargetDays(days)}
                 >
-                  {days} days
+                  {formatCount(days)} {ui.khatmah.day}
                 </button>
               ))}
             </div>
             <label className="khatmah-custom-target">
-              <span>Custom days</span>
+              <span>{ui.khatmah.custom}</span>
               <input
                 type="number"
                 min={1}
@@ -130,7 +153,9 @@ export function ReadingProgressCard({
               />
             </label>
             <div className="khatmah-actions">
-              <button className="install-button khatmah-action-primary" onClick={() => onStartKhatmah(targetDays)}>Start Khatmah</button>
+              <button className="khatmah-action-primary" onClick={() => onStartKhatmah(targetDays)}>
+                <Check size={15} /> {ui.khatmah.start}
+              </button>
             </div>
           </>
         )}

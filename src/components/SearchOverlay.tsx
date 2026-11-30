@@ -1,6 +1,7 @@
 import { CornerDownLeft, LoaderCircle, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { filterSurahs, searchQuran } from '../lib/api'
+import { formatCount, ui } from '../lib/i18n'
 import type { SearchResult, SurahSummary } from '../lib/types'
 
 interface SearchOverlayProps {
@@ -10,6 +11,14 @@ interface SearchOverlayProps {
   onOpenResult: (surah: number, ayah: number) => void
   onOpenSurah: (surah: number) => void
 }
+
+const SUGGESTIONS = [
+  { label: 'الرحمة', query: 'Merciful' },
+  { label: 'النور', query: 'Light' },
+  { label: 'الصبر', query: 'Patience' },
+  { label: 'الجنة', query: 'Paradise' },
+  { label: 'الهداية', query: 'Guidance' },
+]
 
 function Highlight({ text, query }: { text: string; query: string }) {
   if (!query.trim()) return <>{text}</>
@@ -71,8 +80,8 @@ export function SearchOverlay({ open, surahs, onClose, onOpenResult, onOpenSurah
   const hasQuery = query.trim().length >= 2
 
   return (
-    <div className="search-overlay" role="dialog" aria-modal="true" aria-label="Search the Quran">
-      <button className="search-overlay-scrim" onClick={onClose} aria-label="Close search" />
+    <div className="search-overlay" role="dialog" aria-modal="true" aria-label={ui.search.label}>
+      <button className="search-overlay-scrim" onClick={onClose} aria-label={ui.search.close} />
       <div className="search-panel">
         <div className="search-panel-input">
           <Search size={22} />
@@ -86,10 +95,11 @@ export function SearchOverlay({ open, surahs, onClose, onOpenResult, onOpenSurah
                 onOpenResult(results[0].surah, results[0].ayah)
               }
             }}
-            placeholder="Search translations, surahs or ayahs..."
+            placeholder={ui.search.placeholder}
+            dir="auto"
           />
           {query && (
-            <button className="icon-button" onClick={() => setQuery('')} aria-label="Clear search">
+            <button className="icon-button" onClick={() => setQuery('')} aria-label={ui.search.clear}>
               <X size={18} />
             </button>
           )}
@@ -99,21 +109,22 @@ export function SearchOverlay({ open, surahs, onClose, onOpenResult, onOpenSurah
         <div className="search-panel-body">
           {!hasQuery ? (
             <>
-              <p className="search-hint-text">Type at least two characters to search the entire Quran.</p>
+              <p className="search-hint-text" dir="rtl" lang="ar">{ui.search.hint}</p>
+              <p className="search-section-title">{ui.search.suggestions}</p>
               <div className="suggestion-list">
-                {['Merciful', 'Light', 'Patience', 'Paradise', 'Guidance'].map((word) => (
-                  <button key={word} className="suggestion-chip" onClick={() => setQuery(word)}>
-                    {word}
+                {SUGGESTIONS.map((suggestion) => (
+                  <button key={suggestion.query} className="suggestion-chip" onClick={() => setQuery(suggestion.query)} dir="rtl" lang="ar">
+                    {suggestion.label}
                   </button>
                 ))}
               </div>
-              <p className="search-section-title">JUMP TO A SURAH</p>
+              <p className="search-section-title">{ui.search.jump}</p>
               <div className="search-surah-list">
                 {surahs.slice(0, 8).map((surah) => (
                   <button key={surah.number} onClick={() => onOpenSurah(surah.number)}>
-                    <span className="mini-surah-number">{surah.number}</span>
-                    <span>{surah.englishName}</span>
-                    <span className="mini-surah-meaning">{surah.englishNameTranslation}</span>
+                    <span className="mini-surah-number" dir="ltr">{surah.number}</span>
+                    <span dir="rtl" lang="ar">{surah.name.replace('سُورَةُ ', '')}</span>
+                    <span className="mini-surah-meaning" dir="ltr">{surah.englishName}</span>
                   </button>
                 ))}
               </div>
@@ -122,23 +133,23 @@ export function SearchOverlay({ open, surahs, onClose, onOpenResult, onOpenSurah
             <>
               {loading && (
                 <div className="search-loading">
-                  <LoaderCircle className="spin" size={20} /> Searching the Quran...
+                  <LoaderCircle className="spin" size={20} /> {ui.search.loading}
                 </div>
               )}
 
               {surahMatches.length > 0 && (
                 <section className="search-group">
-                  <p className="search-section-title">SURAHS</p>
+                  <p className="search-section-title">{ui.search.surahs}</p>
                   {surahMatches.map((surah) => (
                     <button
                       key={surah.number}
                       className="search-surah-row"
                       onClick={() => onOpenSurah(surah.number)}
                     >
-                      <span className="mini-surah-number">{surah.number}</span>
+                      <span className="mini-surah-number" dir="ltr">{surah.number}</span>
                       <span className="search-surah-names">
-                        <strong><Highlight text={surah.englishName} query={query} /></strong>
-                        <small>{surah.englishNameTranslation} · {surah.numberOfAyahs} ayahs</small>
+                        <strong dir="rtl" lang="ar">{surah.name.replace('سُورَةُ ', '')}</strong>
+                        <small dir="ltr">{surah.englishName} · {formatCount(surah.numberOfAyahs)} {ui.pages.ayah}</small>
                       </span>
                       <CornerDownLeft size={15} />
                     </button>
@@ -147,7 +158,9 @@ export function SearchOverlay({ open, surahs, onClose, onOpenResult, onOpenSurah
               )}
 
               <section className="search-group">
-                <p className="search-section-title">VERSES · {results.length} RESULTS</p>
+                <p className="search-section-title">
+                  {ui.search.verses} · {formatCount(results.length)} {ui.search.results}
+                </p>
                 {results.map((result) => (
                   <button
                     key={`${result.surah}-${result.ayah}`}
@@ -155,13 +168,13 @@ export function SearchOverlay({ open, surahs, onClose, onOpenResult, onOpenSurah
                     onClick={() => onOpenResult(result.surah, result.ayah)}
                   >
                     <span className="search-ayah-badge">
-                      {result.englishName} <b>{result.ayah}</b>
+                      {result.englishName} <b dir="ltr">{result.ayah}</b>
                     </span>
                     <span className="search-ayah-text"><Highlight text={result.text} query={query} /></span>
                   </button>
                 ))}
                 {!loading && results.length === 0 && (
-                  <p className="search-empty">No matching verses. Try another word.</p>
+                  <p className="search-empty" dir="rtl" lang="ar">{ui.search.empty}</p>
                 )}
               </section>
             </>

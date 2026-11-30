@@ -1,6 +1,7 @@
 import { Search, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { filterSurahs } from '../lib/api'
+import { formatCount, ui } from '../lib/i18n'
 import type { SurahSummary } from '../lib/types'
 import { SurahCard } from './SurahCard'
 
@@ -11,6 +12,12 @@ interface SurahsProps {
 }
 
 type RevelationFilter = 'all' | 'Meccan' | 'Medinan'
+
+const FILTERS: Array<{ id: RevelationFilter; label: string }> = [
+  { id: 'all', label: ui.pages.all },
+  { id: 'Meccan', label: ui.pages.meccan },
+  { id: 'Medinan', label: ui.pages.medinan },
+]
 
 export function Surahs({ surahs, loading, onOpenSurah }: SurahsProps) {
   const [query, setQuery] = useState('')
@@ -29,9 +36,9 @@ export function Surahs({ surahs, loading, onOpenSurah }: SurahsProps) {
   return (
     <div className="page">
       <div className="page-heading">
-        <span className="section-kicker">THE NOBLE QURAN</span>
-        <h1>All Surahs</h1>
-        <p>Choose a chapter to read, listen and reflect.</p>
+        <span className="section-kicker">{ui.pages.surahsKicker}</span>
+        <h1 dir="rtl" lang="ar">{ui.pages.surahsTitle}</h1>
+        <p dir="rtl" lang="ar">{ui.pages.surahsDescription}</p>
       </div>
 
       <div className="filter-bar">
@@ -40,32 +47,35 @@ export function Surahs({ surahs, loading, onOpenSurah }: SurahsProps) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Find a surah by name or number..."
+            placeholder={ui.pages.surahSearch}
+            dir="auto"
           />
         </label>
-        <div className="filter-chips" role="group" aria-label="Filter by revelation">
-          {(['all', 'Meccan', 'Medinan'] as RevelationFilter[]).map((option) => (
+        <div className="filter-chips" role="group" aria-label={ui.pages.revelationFilter}>
+          {FILTERS.map((option) => (
             <button
-              key={option}
-              className={`chip ${revelation === option ? 'chip--active' : ''}`}
-              onClick={() => setRevelation(option)}
+              key={option.id}
+              className={`chip ${revelation === option.id ? 'chip--active' : ''}`}
+              onClick={() => setRevelation(option.id)}
             >
-              {option === 'all' ? 'All' : option}
+              {option.label}
             </button>
           ))}
         </div>
         <button
           className={`sort-button ${alphabetical ? 'sort-button--active' : ''}`}
           onClick={() => setAlphabetical((value) => !value)}
-          title="Toggle alphabetical order"
+          title={ui.pages.alphabetical}
         >
           <SlidersHorizontal size={16} />
-          {alphabetical ? 'A–Z' : 'Revelation order'}
+          {alphabetical ? ui.pages.alphabetical : ui.pages.revelationOrder}
         </button>
       </div>
 
       <div className="result-count">
-        {loading ? 'Loading surahs...' : `${filtered.length} surah${filtered.length === 1 ? '' : 's'}`}
+        {loading
+          ? ui.pages.loadingSurahs
+          : `${formatCount(filtered.length)} ${ui.pages.surahCount}`}
       </div>
 
       {loading ? (
@@ -81,8 +91,8 @@ export function Surahs({ surahs, loading, onOpenSurah }: SurahsProps) {
       ) : (
         <div className="empty-state">
           <Search size={28} />
-          <h3>No surahs found</h3>
-          <p>Try a different name or number.</p>
+          <h3 dir="rtl" lang="ar">{ui.pages.noSurahs}</h3>
+          <p dir="rtl" lang="ar">{ui.pages.noSurahsBody}</p>
         </div>
       )}
     </div>

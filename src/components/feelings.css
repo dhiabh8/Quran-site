@@ -22,10 +22,24 @@
 
 .feelings-intro h2 {
   margin: 9px 0 2px;
-  font-family: 'Cormorant Garamond', serif;
+  font-family: 'Tajawal', sans-serif;
   font-size: clamp(28px, 3vw, 38px);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.5px;
+}
+
+.feelings-intro-count {
+  font-family: 'Tajawal', sans-serif;
+  font-size: 54px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--gold);
+  opacity: 0.35;
+}
+
+.feelings-intro-subtitle {
+  font-family: 'Tajawal', sans-serif;
+  font-size: 15px;
 }
 
 .feelings-intro-ar {
@@ -136,8 +150,20 @@
 }
 
 .feeling-card-text strong {
-  font-size: 14px;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 15px;
   font-weight: 700;
+}
+
+.feeling-card-en {
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.feeling-card-text small {
+  font-family: 'Tajawal', sans-serif;
 }
 
 .feeling-card-arabic {
@@ -460,6 +486,7 @@
 @media (max-width: 640px) {
   .feelings-section { margin-top: 30px; padding: 18px; border-radius: 18px; }
   .feelings-intro { margin-bottom: 20px; }
+  .feelings-intro-count { display: none; }
   .feelings-intro h2 { font-size: 27px; }
   .feelings-grid { grid-template-columns: 1fr; }
   .feeling-card { min-height: 84px; padding: 12px; }
