@@ -1,5 +1,6 @@
 import { Check, Copy, Share2, X } from 'lucide-react'
 import { useState } from 'react'
+import { ui } from '../lib/i18n'
 
 interface ShareCardProps {
   open: boolean
@@ -34,7 +35,7 @@ export function ShareCard({
     translation ? `\n${translation}` : '',
     `\n${surahName} · ${surahNumber}:${ayah}`,
     tafsirText && tafsirSource ? `\nتفسير ${tafsirSource}:\n${tafsirText}` : '',
-    '\n— NOOR · Quran Explorer',
+    '\n— NOOR · مستكشف القرآن',
   ]
     .filter(Boolean)
     .join('\n')
@@ -43,10 +44,10 @@ export function ShareCard({
     try {
       await navigator.clipboard.writeText(shareText)
       setCopied(true)
-      onToast('Share text copied')
+      onToast(ui.messages.shareCopied)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      onToast('Could not copy share text')
+      onToast(ui.messages.copyFailed)
     }
   }
 
@@ -63,15 +64,15 @@ export function ShareCard({
   }
 
   return (
-    <div className="share-overlay" role="dialog" aria-modal="true" aria-label="Share ayah">
-      <button className="share-scrim" onClick={onClose} aria-label="Close share card" />
+    <div className="share-overlay" role="dialog" aria-modal="true" aria-label={ui.share.label}>
+      <button className="share-scrim" onClick={onClose} aria-label={ui.share.close} />
       <div className="share-card">
         <div className="share-card-head">
           <div className="share-brand">
             <span className="share-brand-mark" aria-hidden="true">ن</span>
             <span>NOOR</span>
           </div>
-          <button className="icon-button" onClick={onClose} aria-label="Close share card">
+          <button className="icon-button" onClick={onClose} aria-label={ui.share.close}>
             <X size={18} />
           </button>
         </div>
@@ -90,12 +91,12 @@ export function ShareCard({
         )}
 
         <div className="share-card-actions">
-          <button className="share-copy" onClick={handleCopy}>
+          <button className="share-copy" onClick={handleCopy} dir="rtl" lang="ar">
             {copied ? <Check size={16} /> : <Copy size={16} />}
-            {copied ? 'Copied' : 'Copy text'}
+            {copied ? ui.share.copied : ui.share.copyText}
           </button>
-          <button className="share-native" onClick={handleNativeShare}>
-            <Share2 size={16} /> Share
+          <button className="share-native" onClick={handleNativeShare} dir="rtl" lang="ar">
+            <Share2 size={16} /> {ui.share.native}
           </button>
         </div>
       </div>

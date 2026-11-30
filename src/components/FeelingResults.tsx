@@ -20,11 +20,9 @@ import {
   getFeeling,
   getFeelingPassages,
   getFeelingRefs,
-  REFLECTION_DISCLAIMER,
   REFLECTION_DISCLAIMER_AR,
-  TRANSLATION_SOURCE,
-  QURAN_TEXT_SOURCE,
 } from '../lib/feelings'
+import { formatCount, ui } from '../lib/i18n'
 import type {
   Bookmark,
   FeelingId,
@@ -91,10 +89,10 @@ function VerseCard({
     try {
       await navigator.clipboard.writeText(`${verse.arabic}\n\n${verse.translation}\n\n— ${verse.surahName} ${verse.surah}:${verse.ayah}`)
       setCopied(true)
-      onToast('Verse copied to clipboard')
+      onToast(ui.messages.ayahCopied)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
-      onToast('Could not copy to clipboard')
+      onToast(ui.messages.copyFailed)
     }
   }
 
@@ -102,8 +100,8 @@ function VerseCard({
     <article className="feeling-verse">
       <div className="feeling-verse-ref">
         <span className="feeling-verse-ref-name" dir="rtl" lang="ar">{verse.surahNameArabic}</span>
-        <span className="feeling-verse-ref-en">
-          {verse.surahName} · {verse.surah}:{verse.ayah}
+        <span className="feeling-verse-ref-en" dir="ltr">
+          {formatCount(verse.surah)}:{formatCount(verse.ayah)}
         </span>
       </div>
 
@@ -115,36 +113,36 @@ function VerseCard({
         <p className="feeling-verse-translation">{verse.translation}</p>
       )}
 
-      <div className="feeling-verse-actions" role="group" aria-label={`Actions for ${verse.surahName} ${verse.surah}:${verse.ayah}`}>
-        <button onClick={onRead} title="Read in the full Qur'an context">
-          <ArrowUpRight size={15} /> <span>Read in Quran</span>
+      <div className="feeling-verse-actions" role="group" aria-label={ui.feelingsDetail.actionsLabel} dir="rtl" lang="ar">
+        <button onClick={onRead} title={ui.feelingsDetail.readInQuran}>
+          <ArrowUpRight size={15} /> <span>{ui.feelingsDetail.readInQuran}</span>
         </button>
-        <button onClick={onPlay} aria-label={isThisPlaying ? 'Pause verse' : 'Listen to verse'}>
+        <button onClick={onPlay} aria-label={isThisPlaying ? ui.feelingsDetail.pause : ui.feelingsDetail.listen}>
           {isThisPlaying ? <Pause size={15} /> : <Play size={15} />}
-          <span>{isThisPlaying ? 'Pause' : 'Listen'}</span>
+          <span>{isThisPlaying ? ui.feelingsDetail.pause : ui.feelingsDetail.listen}</span>
         </button>
         <button
           className={tafsirOpen ? 'feeling-action-active' : ''}
           onClick={() => setTafsirOpen((open) => !open)}
           aria-expanded={tafsirOpen}
         >
-          <BookOpen size={15} /> <span>{tafsirOpen ? 'Hide Tafsir' : 'View Tafsir'}</span>
+          <BookOpen size={15} /> <span>{tafsirOpen ? ui.feelingsDetail.hideTafsir : ui.feelingsDetail.viewTafsir}</span>
         </button>
         <button className={isBookmarked ? 'feeling-action-active' : ''} onClick={onBookmark}>
           <BookmarkIcon size={15} fill={isBookmarked ? 'currentColor' : 'none'} />
-          <span>{isBookmarked ? 'Saved' : 'Bookmark'}</span>
+          <span>{isBookmarked ? ui.feelingsDetail.saved : ui.feelingsDetail.bookmark}</span>
         </button>
         <button onClick={() => void handleCopy()}>
-          {copied ? <Check size={15} /> : <Copy size={15} />} <span>{copied ? 'Copied' : 'Copy'}</span>
+          {copied ? <Check size={15} /> : <Copy size={15} />} <span>{copied ? ui.feelingsDetail.copied : ui.feelingsDetail.copy}</span>
         </button>
         <button onClick={() => setShareOpen(true)}>
-          <Share2 size={15} /> <span>Share</span>
+          <Share2 size={15} /> <span>{ui.feelingsDetail.share}</span>
         </button>
       </div>
 
       {tafsirOpen && (
         <TafsirPanel
-          surahName={verse.surahName}
+          surahName={verse.surahNameArabic}
           ayah={verse.ayah}
           arabic={verse.arabic}
           sourceId={settings.tafsirSource}
@@ -158,8 +156,8 @@ function VerseCard({
           onRetry={tafsir.reload}
           onCopy={(text) => {
             void navigator.clipboard.writeText(text).then(
-              () => onToast('Tafsir copied to clipboard'),
-              () => onToast('Could not copy to clipboard'),
+              () => onToast(ui.messages.tafsirCopied),
+              () => onToast(ui.messages.copyFailed),
             )
           }}
           onBookmark={onBookmark}
@@ -217,7 +215,7 @@ export function FeelingResults({
         if (active) setVerses(data)
       })
       .catch(() => {
-        if (active) setError('Could not load these verses. Please try again.')
+        if (active) setError(ui.feelingsDetail.loadError)
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -245,8 +243,8 @@ export function FeelingResults({
       <div className="page">
         <div className="empty-state empty-state--large">
           <Sparkles size={30} />
-          <h3>This feeling is not available</h3>
-          <button className="text-button" onClick={onChooseAnother}>Choose another feeling</button>
+          <h3 dir="rtl" lang="ar">{ui.feelingsDetail.unavailable}</h3>
+          <button className="text-button" onClick={onChooseAnother} dir="rtl" lang="ar">{ui.feelingsDetail.chooseAnother}</button>
         </div>
       </div>
     )
@@ -255,59 +253,56 @@ export function FeelingResults({
   return (
     <div className="page feelings-results">
       <div className="feelings-results-top">
-        <button className="text-button" onClick={onChooseAnother}>
-          <ArrowLeft size={16} /> Choose another feeling
+        <button className="text-button" onClick={onChooseAnother} dir="rtl" lang="ar">
+          <ArrowLeft size={16} /> {ui.feelingsDetail.chooseAnother}
         </button>
-        <button className="text-button" onClick={onBackHome}>
-          <Home size={16} /> Back to home
+        <button className="text-button" onClick={onBackHome} dir="rtl" lang="ar">
+          <Home size={16} /> {ui.feelingsDetail.backHome}
         </button>
       </div>
 
       <header className="feelings-results-header">
         <span className="feelings-results-icon"><FeelingIcon id={feeling.id} size={26} /></span>
         <div>
-          <span className="section-kicker">QURAN BY FEELINGS</span>
-          <h1>{feeling.label}</h1>
-          <p className="feelings-results-arabic" dir="rtl" lang="ar">{feeling.arabic}</p>
-          <p className="feelings-results-intro">{feeling.intro}</p>
+          <span className="section-kicker">{ui.feelings.kicker}</span>
+          <h1 dir="rtl" lang="ar">{feeling.arabic}</h1>
           <p className="feelings-results-intro-ar" dir="rtl" lang="ar">{feeling.introAr}</p>
         </div>
       </header>
 
       {!isOnline && (
-        <p className="feelings-notice" role="status">
-          You are offline. Verses already loaded may still be visible, but remote audio and Tafsir may be unavailable.
+        <p className="feelings-notice" role="status" dir="rtl" lang="ar">
+          {ui.feelingsDetail.offline}
         </p>
       )}
 
-      <aside className="feelings-disclaimer" aria-label="Important note">
-        <p>{REFLECTION_DISCLAIMER}</p>
-        <p dir="rtl" lang="ar">{REFLECTION_DISCLAIMER_AR}</p>
+      <aside className="feelings-disclaimer" aria-label={ui.feelingsDetail.reflectionsNote} dir="rtl" lang="ar">
+        <p>{REFLECTION_DISCLAIMER_AR}</p>
       </aside>
 
       {loading ? (
         <div className="feelings-loading" role="status">
           <LoaderCircle className="spin" size={26} />
-          <span>Loading verified verses…</span>
+          <span dir="rtl" lang="ar">{ui.feelingsDetail.loading}</span>
         </div>
       ) : error ? (
         <div className="empty-state empty-state--large">
           <RefreshCw size={28} />
-          <h3>{error}</h3>
-          <button className="primary-button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+          <h3 dir="rtl" lang="ar">{error}</h3>
+          <button className="primary-button" onClick={() => setAttempt((value) => value + 1)} dir="rtl" lang="ar">{ui.feelingsDetail.retry}</button>
         </div>
       ) : verses.length === 0 ? (
         <div className="empty-state empty-state--large">
           <Sparkles size={28} />
-          <h3>No verified passages are available for this feeling yet.</h3>
-          <button className="primary-button" onClick={onChooseAnother}>Choose another feeling</button>
+          <h3 dir="rtl" lang="ar">{ui.feelingsDetail.empty}</h3>
+          <button className="primary-button" onClick={onChooseAnother} dir="rtl" lang="ar">{ui.feelingsDetail.chooseAnother}</button>
         </div>
       ) : (
         <>
-          <div className="feelings-source-line">
-            <span>Arabic: {QURAN_TEXT_SOURCE}</span>
-            <span>Translation: {TRANSLATION_SOURCE}</span>
-            <span>Reflections are editorial notes, not tafsir. Open Tafsir for verified explanations.</span>
+          <div className="feelings-source-line" dir="rtl" lang="ar">
+            <span>{ui.feelingsDetail.sourceArabic} {ui.feelingsDetail.sourceArabicText}</span>
+            <span>{ui.feelingsDetail.sourceTranslation} {ui.feelingsDetail.sourceTranslationText}</span>
+            <span>{ui.feelingsDetail.reflectionsNote}</span>
           </div>
 
           {passages.map((passage, index) => {
@@ -320,13 +315,11 @@ export function FeelingResults({
             return (
               <section className="feeling-passage" key={`${feelingId}-${index}`} aria-labelledby={`passage-${feelingId}-${index}`}>
                 <div className="feeling-passage-head">
-                  <span className="feeling-passage-index">{String(index + 1).padStart(2, '0')}</span>
+                  <span className="feeling-passage-index" dir="ltr">{formatCount(index + 1)}</span>
                   <div>
-                    <h2 id={`passage-${feelingId}-${index}`}>{passage.theme}</h2>
-                    <p dir="rtl" lang="ar">{passage.themeAr}</p>
+                    <h2 id={`passage-${feelingId}-${index}`} dir="rtl" lang="ar">{passage.themeAr}</h2>
                   </div>
                 </div>
-                <p className="feeling-passage-note">{passage.note}</p>
                 <p className="feeling-passage-note-ar" dir="rtl" lang="ar">{passage.noteAr}</p>
 
                 <div className="feeling-passage-verses">
@@ -350,19 +343,19 @@ export function FeelingResults({
           })}
 
           <div className="feelings-results-footer">
-            <button className="primary-button" onClick={onChooseAnother}>
-              <RefreshCw size={16} /> Choose another feeling
+            <button className="primary-button" onClick={onChooseAnother} dir="rtl" lang="ar">
+              <RefreshCw size={16} /> {ui.feelingsDetail.chooseAnother}
             </button>
-            <button className="ghost-button" onClick={() => onSaveCollection(verses)}>
-              <BookmarkIcon size={16} /> Save this collection
+            <button className="ghost-button" onClick={() => onSaveCollection(verses)} dir="rtl" lang="ar">
+              <BookmarkIcon size={16} /> {ui.feelingsDetail.saveCollection}
             </button>
-            <button className="text-button" onClick={onBackHome}>
-              <Home size={16} /> Back to home
+            <button className="text-button" onClick={onBackHome} dir="rtl" lang="ar">
+              <Home size={16} /> {ui.feelingsDetail.backHome}
             </button>
           </div>
 
-          <p className="feelings-audio-hint">
-            <Headphones size={14} /> Listening uses the reciter selected in Settings. Tafsir uses the verified sources configured there.
+          <p className="feelings-audio-hint" dir="rtl" lang="ar">
+            <Headphones size={14} /> {ui.feelingsDetail.audioHint}
           </p>
         </>
       )}

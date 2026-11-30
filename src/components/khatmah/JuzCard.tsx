@@ -1,5 +1,6 @@
 import { BookOpen, Check, CircleDot, LoaderCircle, UserPlus } from 'lucide-react'
 import { fetchJuz } from '../../lib/api'
+import { khatmahCopy } from '../../lib/khatmahCopy'
 import type { KhatmahJuz, KhatmahParticipant } from '../../lib/khatmahTypes'
 import './khatmah.css'
 
@@ -17,10 +18,10 @@ interface JuzCardProps {
 }
 
 const STATUS_LABELS: Record<KhatmahJuz['status'], string> = {
-  available: 'Available',
-  assigned: 'Assigned',
-  in_progress: 'In progress',
-  completed: 'Completed',
+  available: khatmahCopy.statusAvailable,
+  assigned: khatmahCopy.statusAssigned,
+  in_progress: khatmahCopy.statusInProgress,
+  completed: khatmahCopy.statusCompleted,
 }
 
 export function JuzCard({
@@ -44,7 +45,7 @@ export function JuzCard({
       const info = await fetchJuz(juz.juz_number)
       onRead(info.firstSurah.number, info.firstAyah)
     } catch {
-      onToast('Could not open this juz right now')
+      onToast(khatmahCopy.juzOpenError)
     }
   }
 
@@ -59,26 +60,26 @@ export function JuzCard({
       </div>
 
       <p className="khatmah-juz-assignee">
-        {assignee ? assignee.display_name : 'Not assigned yet'}
+        {assignee ? assignee.display_name : khatmahCopy.notAssigned}
       </p>
 
       <button className="khatmah-juz-read" onClick={() => void openInReader()}>
-        <BookOpen size={13} /> Read juz in Quran
+        <BookOpen size={13} /> {khatmahCopy.readJuz}
       </button>
 
       {isOwner && !isCompleted && (
         <label className="khatmah-juz-select">
-          <span>Assign to</span>
+          <span>{khatmahCopy.assignTo}</span>
           <select
             value={juz.assigned_to ?? ''}
             disabled={busy}
             onChange={(event) => onAssign(event.target.value || null)}
           >
-            <option value="">Available</option>
+            <option value="">{khatmahCopy.statusAvailable}</option>
             {participants.map((participant) => (
               <option key={participant.id} value={participant.id}>
                 {participant.display_name}
-                {participant.role === 'owner' ? ' (creator)' : ''}
+                {participant.role === 'owner' ? khatmahCopy.creatorSuffix : ''}
               </option>
             ))}
           </select>
@@ -89,17 +90,17 @@ export function JuzCard({
         <div className="khatmah-juz-actions">
           {juz.status === 'assigned' && (
             <button disabled={busy} onClick={() => onStatus('in_progress')}>
-              <LoaderCircle size={13} /> Start reading
+              <LoaderCircle size={13} /> {khatmahCopy.startReading}
             </button>
           )}
           {juz.status === 'in_progress' && (
             <button disabled={busy} onClick={() => onStatus('completed')}>
-              <Check size={13} /> Mark complete
+              <Check size={13} /> {khatmahCopy.markComplete}
             </button>
           )}
           {juz.status === 'in_progress' && (
             <button className="khatmah-juz-quiet" disabled={busy} onClick={() => onStatus('assigned')}>
-              Undo start
+              {khatmahCopy.undoStart}
             </button>
           )}
         </div>
@@ -107,13 +108,13 @@ export function JuzCard({
 
       {isMine && isCompleted && (
         <button className="khatmah-juz-quiet" disabled={busy} onClick={() => onStatus('assigned')}>
-          Correction: not complete
+          {khatmahCopy.correctionNotComplete}
         </button>
       )}
 
       {!isOwner && !isMine && juz.status === 'available' && currentParticipantId && (
         <button className="khatmah-juz-select-btn" disabled={busy} onClick={onSelect}>
-          <UserPlus size={13} /> Choose this juz
+          <UserPlus size={13} /> {khatmahCopy.chooseJuz}
         </button>
       )}
     </article>

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchSurah } from '../lib/api'
+import { formatCount, ui } from '../lib/i18n'
 import type { Bookmark, Settings, SurahDetail, SurahSummary } from '../lib/types'
 import { useTafsir } from '../lib/useTafsir'
 import { ShareCard } from './ShareCard'
@@ -186,7 +187,7 @@ export function Reader({
       <div className="page reader-page">
         <div className="reader-loading">
           <LoaderCircle className="spin" size={30} />
-          <span>Loading surah...</span>
+          <span dir="rtl" lang="ar">{ui.reader.loading}</span>
         </div>
       </div>
     )
@@ -197,7 +198,7 @@ export function Reader({
       <div className="page">
         <div className="empty-state empty-state--large">
           <Headphones size={30} />
-          <h3>{error || 'Surah not found'}</h3>
+          <h3 dir="rtl" lang="ar">{error || ui.reader.notFound}</h3>
         </div>
       </div>
     )
@@ -208,6 +209,7 @@ export function Reader({
   const next = index >= 0 && index < surahs.length - 1 ? surahs[index + 1] : null
   const showBismillah = surahNumber !== 1 && surahNumber !== 9
   const selectedDetail = surah.ayahs.find((item) => item.numberInSurah === selectedAyah)
+  const revelationLabel = surah.revelationType === 'Meccan' ? ui.reader.meccan : ui.reader.medinan
 
   const scrollToAyah = (number: number) => {
     document.getElementById(`ayah-${number}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -259,7 +261,7 @@ export function Reader({
     try {
       await navigator.clipboard.writeText(text)
     } catch {
-      onToast('Could not copy to clipboard')
+      onToast(ui.messages.copyFailed)
     }
   }
 
@@ -268,7 +270,7 @@ export function Reader({
     await copyText(text)
     setCopied(ayah.numberInSurah)
     window.setTimeout(() => setCopied(null), 1800)
-    onToast('Ayah copied to clipboard')
+    onToast(ui.messages.ayahCopied)
   }
 
   const bookmarkAyah = (ayah: SurahDetail['ayahs'][number]) => {
@@ -284,12 +286,12 @@ export function Reader({
   return (
     <div className="page reader-page">
       <div className="reader-nav">
-        <button disabled={!previous} onClick={() => previous && onOpenSurah(previous.number)}>
+        <button disabled={!previous} onClick={() => previous && onOpenSurah(previous.number)} dir="rtl" lang="ar">
           <ChevronLeft size={16} />
-          <span>{previous ? previous.englishName : 'Beginning'}</span>
+          <span>{previous ? previous.name : ui.reader.beginning}</span>
         </button>
-        <button disabled={!next} onClick={() => next && onOpenSurah(next.number)}>
-          <span>{next ? next.englishName : 'End'}</span>
+        <button disabled={!next} onClick={() => next && onOpenSurah(next.number)} dir="rtl" lang="ar">
+          <span>{next ? next.name : ui.reader.end}</span>
           <ChevronRight size={16} />
         </button>
       </div>
@@ -297,35 +299,39 @@ export function Reader({
       <header className="reader-header">
         <span className="reader-ornament" aria-hidden="true">❖</span>
         <p className="reader-arabic-name" dir="rtl">{surah.name}</p>
-        <h1 className="reader-english-name">{surah.englishName}</h1>
-        <p className="reader-meaning">{surah.englishNameTranslation}</p>
-        <div className="reader-meta">
-          <span className="meta-pill">{surah.revelationType}</span>
-          <span>{surah.numberOfAyahs} ayahs</span>
+        <h1 className="reader-english-name" dir="ltr">{surah.englishName}</h1>
+        <p className="reader-meaning" dir="rtl" lang="ar">{revelationLabel}</p>
+        <div className="reader-meta" dir="rtl" lang="ar">
+          <span className="meta-pill">{revelationLabel}</span>
+          <span><b dir="ltr">{formatCount(surah.numberOfAyahs)}</b> {ui.reader.ayahCount}</span>
           <span className="meta-divider" />
-          <span>Juz {surah.ayahs[0]?.juz}</span>
+          <span>{ui.reader.juz} <b dir="ltr">{formatCount(surah.ayahs[0]?.juz ?? 0)}</b></span>
           <span className="meta-divider" />
-          <span>Page {surah.ayahs[0]?.page}</span>
+          <span>{ui.reader.page} <b dir="ltr">{formatCount(surah.ayahs[0]?.page ?? 0)}</b></span>
           <span className="meta-divider" />
-          <span>Surah {surahNumber}</span>
+          <span>{ui.reader.surah} <b dir="ltr">{formatCount(surahNumber)}</b></span>
         </div>
 
         <div className="reader-tools">
-          <button className="reader-tool reader-tool--primary" onClick={onTogglePlayback}>
+          <button className="reader-tool reader-tool--primary" onClick={onTogglePlayback} dir="rtl" lang="ar">
             {isPlaying ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
-            {isPlaying ? 'Pause recitation' : 'Play recitation'}
+            {isPlaying ? ui.reader.pauseRecitation : ui.reader.playRecitation}
           </button>
           <button
             className={`reader-tool ${settings.showTranslation ? 'reader-tool--active' : ''}`}
             onClick={() => onSettingChange({ showTranslation: !settings.showTranslation })}
+            dir="rtl"
+            lang="ar"
           >
-            <Languages size={17} /> Translation
+            <Languages size={17} /> {ui.reader.translation}
           </button>
           <button
             className={`reader-tool ${settings.showTransliteration ? 'reader-tool--active' : ''}`}
             onClick={() => onSettingChange({ showTransliteration: !settings.showTransliteration })}
+            dir="rtl"
+            lang="ar"
           >
-            <Type size={17} /> Transliteration
+            <Type size={17} /> {ui.reader.transliteration}
           </button>
         </div>
       </header>
@@ -351,23 +357,23 @@ export function Reader({
               <div className="ayah-actions">
                 <button
                   onClick={() => onPlayAyah(ayah.numberInSurah)}
-                  title={playingAyah === ayah.numberInSurah && isPlaying ? 'Pause' : 'Play this ayah'}
-                  aria-label="Play ayah"
+                  title={playingAyah === ayah.numberInSurah && isPlaying ? ui.reader.pauseAyah : ui.reader.playAyah}
+                  aria-label={playingAyah === ayah.numberInSurah && isPlaying ? ui.reader.pauseAyah : ui.reader.playAyah}
                 >
                   {playingAyah === ayah.numberInSurah && isPlaying ? <Pause size={15} /> : <Play size={15} />}
                 </button>
                 <button
                   className={isBookmarked ? 'action-active' : ''}
                   onClick={() => bookmarkAyah(ayah)}
-                  title={isBookmarked ? 'Remove bookmark' : 'Bookmark ayah'}
-                  aria-label="Bookmark ayah"
+                  title={isBookmarked ? ui.reader.removeBookmark : ui.reader.bookmarkAyah}
+                  aria-label={isBookmarked ? ui.reader.removeBookmark : ui.reader.bookmarkAyah}
                 >
                   <BookmarkIcon size={15} fill={isBookmarked ? 'currentColor' : 'none'} />
                 </button>
                 <button
                   onClick={() => handleCopy(ayah)}
-                  title="Copy ayah"
-                  aria-label="Copy ayah"
+                  title={ui.reader.copyAyah}
+                  aria-label={ui.reader.copyAyah}
                 >
                   {copied === ayah.numberInSurah ? <Check size={15} /> : <Copy size={15} />}
                 </button>
@@ -378,7 +384,7 @@ export function Reader({
                 role="button"
                 tabIndex={0}
                 aria-pressed={selected}
-                aria-label={`Select ayah ${ayah.numberInSurah}`}
+                aria-label={`${ui.reader.selectAyah} ${formatCount(ayah.numberInSurah)}`}
                 onClick={() => selectAyah(ayah.numberInSurah)}
                 onKeyDown={(event) => handleAyahKey(event, ayah.numberInSurah)}
               >
@@ -396,7 +402,7 @@ export function Reader({
               </div>
 
               {selected && (
-                <div className="ayah-context-menu" role="group" aria-label={`Actions for ayah ${ayah.numberInSurah}`}>
+                <div className="ayah-context-menu" role="group" aria-label={`${ui.reader.ayahActions} ${formatCount(ayah.numberInSurah)}`}>
                   <button onClick={openTafsir}>
                     <BookOpen size={15} /> <span>تفسير</span>
                   </button>
@@ -416,16 +422,16 @@ export function Reader({
                     <button
                       onClick={() => navigateAyah(-1)}
                       disabled={ayah.numberInSurah === 1}
-                      aria-label="Previous ayah"
-                      title="Previous ayah"
+                      aria-label={ui.reader.previousAyah}
+                      title={ui.reader.previousAyah}
                     >
                       <ChevronLeft size={15} />
                     </button>
                     <button
                       onClick={() => navigateAyah(1)}
                       disabled={ayah.numberInSurah === surah.numberOfAyahs}
-                      aria-label="Next ayah"
-                      title="Next ayah"
+                      aria-label={ui.reader.nextAyah}
+                      title={ui.reader.nextAyah}
                     >
                       <ChevronRight size={15} />
                     </button>
@@ -435,7 +441,7 @@ export function Reader({
 
               {selected && tafsirOpen && (
                 <TafsirPanel
-                  surahName={surah.englishName}
+                  surahName={surah.name}
                   ayah={ayah.numberInSurah}
                   arabic={ayah.text}
                   sourceId={settings.tafsirSource}
@@ -449,17 +455,19 @@ export function Reader({
                   onRetry={tafsir.reload}
                   onCopy={(text) => {
                     void copyText(text)
-                    onToast('Tafsir copied to clipboard')
+                    onToast(ui.messages.tafsirCopied)
                   }}
                   onBookmark={() => bookmarkAyah(ayah)}
                   onShare={() => setShareOpen(true)}
                 />
               )}
 
-              <div className="ayah-footer">
-                <span className="ayah-number">{ayah.numberInSurah}</span>
-                {typeof ayah.sajda === 'object' && <span className="sajda-pill">Sajdah</span>}
-                <span className="ayah-location">Juz {ayah.juz} · Page {ayah.page}</span>
+              <div className="ayah-footer" dir="rtl" lang="ar">
+                <span className="ayah-number" dir="ltr">{formatCount(ayah.numberInSurah)}</span>
+                {typeof ayah.sajda === 'object' && <span className="sajda-pill">{ui.reader.sajda}</span>}
+                <span className="ayah-location" dir="rtl">
+                  {ui.reader.juz} <b dir="ltr">{formatCount(ayah.juz)}</b> · {ui.reader.page} <b dir="ltr">{formatCount(ayah.page)}</b>
+                </span>
               </div>
             </article>
           )
@@ -468,16 +476,15 @@ export function Reader({
 
       <div className="reader-end">
         <p className="reader-end-arabic" dir="rtl">صَدَقَ ٱللَّهُ ٱلْعَظِيمُ</p>
-        <span>Allah the Most High has spoken the truth.</span>
-        <div className="reader-end-actions">
-          {previous && <button onClick={() => onOpenSurah(previous.number)}>← {previous.englishName}</button>}
-          {next && <button onClick={() => onOpenSurah(next.number)}>{next.englishName} →</button>}
+        <div className="reader-end-actions" dir="rtl" lang="ar">
+          {previous && <button onClick={() => onOpenSurah(previous.number)}>← {previous.name}</button>}
+          {next && <button onClick={() => onOpenSurah(next.number)}>{next.name} →</button>}
         </div>
       </div>
 
       <ShareCard
         open={shareOpen && Boolean(selectedDetail)}
-        surahName={surah.englishName}
+        surahName={surah.name}
         surahNumber={surahNumber}
         ayah={selectedAyah ?? 1}
         arabic={selectedDetail?.text || ''}

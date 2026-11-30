@@ -248,11 +248,13 @@ export default function App() {
     [setRecentFeelings],
   )
 
+  const openFeelingsIndex = () => {
+    setFeelingId(null)
+    navigate('feelings')
+  }
+
   const chooseAnotherFeeling = () => {
-    navigate('home')
-    window.setTimeout(() => {
-      document.getElementById('feelings-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }, 60)
+    openFeelingsIndex()
   }
 
   const saveFeelingCollection = (items: VerseLookup[]) => {
@@ -455,7 +457,7 @@ export default function App() {
                 abandonKhatmahPlan()
                 showToast(ui.khatmah.resetToast)
               }}
-              feelings={<FeelingsHome onSelect={openFeeling} recent={recentFeelings} />}
+              feelings={<FeelingsHome compact onSelect={openFeeling} recent={recentFeelings} onViewAll={openFeelingsIndex} />}
               khatmah={<KhatmahHome configured={isSupabaseConfigured} onOpen={() => navigate('khatmahs')} />}
             />
           )}
@@ -493,6 +495,9 @@ export default function App() {
               onOpenSurah={(surah, ayah) => openSurah(surah, ayah)}
               onToast={showToast}
             />
+          )}
+          {view === 'feelings' && !feelingId && (
+            <FeelingsHome onSelect={openFeeling} recent={recentFeelings} />
           )}
           {view === 'feelings' && feelingId && (
             <FeelingResults

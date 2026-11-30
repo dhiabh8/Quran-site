@@ -1,4 +1,4 @@
-import { ArrowLeft, Bookmark, CircleDot, Layers3, Play, Search, Sparkles } from 'lucide-react'
+import { ArrowLeft, Bookmark, CircleDot, Layers3, Search, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatCount, ui } from '../lib/i18n'
 import type { ReadingProgressState } from '../lib/readingProgress'
@@ -8,7 +8,6 @@ import { DailyStreakCard } from './DailyStreakCard'
 import { InstallAppCard } from './InstallAppCard'
 import { PrayerTimesCard } from './PrayerTimesCard'
 import { ReadingProgressCard } from './ReadingProgressCard'
-import { SurahCard } from './SurahCard'
 
 interface HomeProps {
   surahs: SurahSummary[]
@@ -27,11 +26,8 @@ interface HomeProps {
   khatmah?: ReactNode
 }
 
-const FEATURED = [1, 2, 36, 55, 67, 112]
-
 export function Home({
   surahs,
-  loading,
   lastRead,
   bookmarksCount,
   onOpenSurah,
@@ -45,12 +41,6 @@ export function Home({
   feelings,
   khatmah,
 }: HomeProps) {
-  const featured = FEATURED.map((n) => surahs.find((s) => s.number === n)).filter(
-    (s): s is SurahSummary => Boolean(s),
-  )
-  const lastSurah = lastRead ? surahs.find((s) => s.number === lastRead.surah) : null
-  const lastSurahName = lastSurah?.name.replace('سُورَةُ ', '') || lastRead?.surahName || ''
-
   return (
     <div className="page home-page">
       <section className="hero">
@@ -68,11 +58,11 @@ export function Home({
             {ui.home.description}
           </p>
           <div className="hero-actions">
-            <button className="primary-button" onClick={onSearch}>
+            <button className="primary-button" onClick={onSearch} dir="rtl" lang="ar">
               <Search size={17} />
               {ui.home.search}
             </button>
-            <button className="ghost-button" onClick={() => onNavigate('surahs')}>
+            <button className="ghost-button" onClick={() => onNavigate('surahs')} dir="rtl" lang="ar">
               {ui.home.browseSurahs}
               <ArrowLeft size={17} />
             </button>
@@ -81,15 +71,15 @@ export function Home({
 
         <div className="hero-stats" aria-label={ui.home.statsLabel}>
           <div>
-            <strong>{formatCount(114)}</strong>
+            <strong dir="ltr">{formatCount(surahs.length || 114)}</strong>
             <span>{ui.home.surahs}</span>
           </div>
           <div>
-            <strong>{formatCount(30)}</strong>
+            <strong dir="ltr">{formatCount(30)}</strong>
             <span>{ui.home.juz}</span>
           </div>
           <div>
-            <strong>{formatCount(6236)}</strong>
+            <strong dir="ltr">{formatCount(6236)}</strong>
             <span>{ui.home.ayahs}</span>
           </div>
         </div>
@@ -122,18 +112,6 @@ export function Home({
         </div>
 
         <div className="quick-grid">
-          <button className="quick-card" onClick={() => onOpenSurah(lastRead?.surah || 1, lastRead?.ayah)}>
-            <span className="quick-icon quick-icon--green"><Play size={18} fill="currentColor" /></span>
-            <span className="quick-card-text">
-              <strong dir="rtl" lang="ar">{lastSurahName || 'سُورَةُ الفَاتِحَةِ'}</strong>
-              <small dir="rtl" lang="ar">
-                {lastRead
-                  ? `${ui.continue.ayah} ${formatCount(lastRead.ayah)} · ${ui.continue.action}`
-                  : ui.continue.start}
-              </small>
-            </span>
-            <ArrowLeft size={17} className="quick-arrow" />
-          </button>
           <button className="quick-card" onClick={() => onNavigate('juz')}>
             <span className="quick-icon quick-icon--gold"><Layers3 size={18} /></span>
             <span className="quick-card-text">
@@ -174,43 +152,12 @@ export function Home({
 
         {khatmah}
 
-        <section className="section">
-          <div className="section-head">
-            <div>
-              <span className="section-kicker">{ui.home.popular}</span>
-              <h2 dir="rtl" lang="ar">{ui.home.featured}</h2>
-            </div>
-            <button className="text-button" onClick={() => onNavigate('surahs')}>
-              {ui.home.viewAll} <ArrowLeft size={16} />
-            </button>
-          </div>
-          <div className="surah-grid">
-            {loading
-              ? Array.from({ length: 6 }).map((_, i) => <SurahCard key={i} skeleton />)
-              : featured.map((surah) => (
-                <SurahCard key={surah.number} surah={surah} onClick={() => onOpenSurah(surah.number)} />
-              ))}
-          </div>
-        </section>
-
-        <section className="section">
-          <div className="section-head">
-            <div>
-              <span className="section-kicker">{ui.home.exploreKicker}</span>
-              <h2 dir="rtl" lang="ar">{ui.home.browseTitle}</h2>
-            </div>
-            <button className="text-button" onClick={() => onNavigate('surahs')}>
-              {ui.home.allSurahs} <ArrowLeft size={16} />
-            </button>
-          </div>
-          <div className="surah-grid">
-            {loading
-              ? Array.from({ length: 6 }).map((_, i) => <SurahCard key={i} skeleton />)
-              : surahs.slice(0, 6).map((surah) => (
-                <SurahCard key={surah.number} surah={surah} onClick={() => onOpenSurah(surah.number)} />
-              ))}
-          </div>
-        </section>
+        <div className="explore-browse">
+          <button className="primary-button" onClick={() => onNavigate('surahs')} dir="rtl" lang="ar">
+            {ui.home.browseAllSurahs}
+            <ArrowLeft size={17} />
+          </button>
+        </div>
       </section>
 
       <InstallAppCard onToast={onToast} />

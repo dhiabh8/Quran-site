@@ -45,7 +45,7 @@ const DEFAULT_DHIKRS: Dhikr[] = [
   {
     id: 'subhanallah',
     arabic: 'سبحان الله',
-    translation: 'Glory be to Allah',
+    translation: 'تنزيه الله سبحانه عن كل نقص',
     explanation: 'تنزيه الله سبحانه وتعالى عن كل نقص وعيب.',
     category: 'تسبيح',
     suggestedTarget: 33,
@@ -54,7 +54,7 @@ const DEFAULT_DHIKRS: Dhikr[] = [
   {
     id: 'alhamdulillah',
     arabic: 'الحمد لله',
-    translation: 'All praise is for Allah',
+    translation: 'الحمد لله رب العالمين',
     explanation: 'الثناء على الله بصفات الكمال ونعمه.',
     category: 'تحميد',
     suggestedTarget: 33,
@@ -63,7 +63,7 @@ const DEFAULT_DHIKRS: Dhikr[] = [
   {
     id: 'allahuakbar',
     arabic: 'الله أكبر',
-    translation: 'Allah is the Greatest',
+    translation: 'الله أكبر من كل شيء',
     explanation: 'تعظيم الله وتكبيره فوق كل كبير.',
     category: 'تكبير',
     suggestedTarget: 33,
@@ -72,7 +72,7 @@ const DEFAULT_DHIKRS: Dhikr[] = [
   {
     id: 'astaghfirullah',
     arabic: 'أستغفر الله',
-    translation: 'I seek forgiveness from Allah',
+    translation: 'أطلب المغفرة من الله',
     explanation: 'طلب المغفرة من الله سبحانه وتعالى.',
     category: 'استغفار',
     suggestedTarget: 100,
@@ -81,7 +81,7 @@ const DEFAULT_DHIKRS: Dhikr[] = [
   {
     id: 'laillahaillallah',
     arabic: 'لا إله إلا الله',
-    translation: 'There is no deity except Allah',
+    translation: 'لا معبود بحق إلا الله',
     explanation: 'إفراد الله بالعبادة ونفي الشرك عنه.',
     category: 'توحيد',
     suggestedTarget: 100,
@@ -90,7 +90,7 @@ const DEFAULT_DHIKRS: Dhikr[] = [
   {
     id: 'subhanallahibihamdi',
     arabic: 'سبحان الله وبحمده',
-    translation: 'Glory be to Allah and praise Him',
+    translation: 'تنزيه الله وحمده سبحانه',
     explanation: 'جمع بين التنزيه والحمد لله سبحانه.',
     category: 'تسبيح وحمد',
     suggestedTarget: 100,
@@ -235,7 +235,7 @@ export function Tasbih({ onToast, theme, onToggleTheme }: TasbihProps) {
     const item: Dhikr = {
       id: `custom-${Date.now()}`,
       arabic,
-      translation: form.translation.trim() || 'Custom dhikr',
+      translation: form.translation.trim() || 'ذكر مخصص',
       explanation: form.explanation.trim() || 'ذكر مضاف بواسطة المستخدم.',
       category: 'مخصص',
       suggestedTarget: value,

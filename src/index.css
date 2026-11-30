@@ -779,6 +779,17 @@ button:disabled {
   text-align: center;
 }
 
+.prayer-times-status--notice {
+  margin-bottom: 8px;
+  padding: 12px;
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: 'Tajawal', sans-serif;
+  line-height: 1.7;
+}
+
 /* ---------- Reading progress / khatmah ---------- */
 .reading-progress-card {
   margin-top: 18px;
@@ -3080,9 +3091,63 @@ mark {
 }
 
 .prayer-location-row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.prayer-city-field {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.prayer-city-menu {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-solid);
+  box-shadow: var(--shadow);
+  animation: fadeUp 0.16s ease both;
+}
+
+.prayer-city-menu button {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: start;
+  touch-action: manipulation;
+}
+
+.prayer-city-menu button:hover,
+.prayer-city-menu button:focus-visible,
+.prayer-city-menu button[aria-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.prayer-city-empty {
+  margin: 0;
+  padding: 10px;
+  color: var(--text-muted);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .prayer-location-row input {
@@ -3096,6 +3161,10 @@ mark {
   color: var(--text);
   font-family: 'Tajawal', sans-serif;
   font-size: 13px;
+}
+
+.prayer-city-field input {
+  width: 100%;
 }
 
 .prayer-location-row input:focus {
@@ -3286,6 +3355,16 @@ mark {
   margin-top: 0;
 }
 
+.explore-browse {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.explore-browse .primary-button {
+  min-width: 210px;
+}
+
 /* Mobile bottom navigation */
 .bottom-nav {
   display: none;
@@ -3341,6 +3420,10 @@ mark {
   font-size: 13px;
   font-weight: 700;
   color: var(--text-soft);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .more-sheet-item--active {
@@ -3393,6 +3476,8 @@ mark {
     border-top: 1px solid var(--border);
     background: var(--topbar-bg);
     backdrop-filter: blur(22px);
+    overscroll-behavior: contain;
+    touch-action: manipulation;
   }
 
   .bottom-nav-item {
@@ -3409,6 +3494,10 @@ mark {
     font-family: 'Tajawal', sans-serif;
     font-size: 11px;
     font-weight: 700;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .bottom-nav-item--active {
@@ -3455,6 +3544,15 @@ mark {
 }
 
 @media (max-width: 640px) {
+  .feelings-section--compact {
+    margin-top: 12px;
+    padding: 12px 12px 14px;
+  }
+
+  .feelings-compact-head {
+    margin-bottom: 8px;
+  }
+
   .continue-reading-card,
   .daily-streak-head {
     flex-direction: column;
@@ -3483,6 +3581,7 @@ mark {
     font-size: 18px;
   }
 
+  .prayer-city-field,
   .prayer-location-row input,
   .prayer-submit,
   .prayer-locate {

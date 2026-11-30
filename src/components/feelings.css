@@ -12,6 +12,80 @@
   animation: feelingsIn 0.45s ease both;
 }
 
+/* Compact homepage variant: one heading line + one scrollable chip row. */
+.feelings-section--compact {
+  margin-top: 18px;
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.feelings-compact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.feelings-compact-head h2 {
+  margin: 0;
+  font-size: clamp(19px, 4.5vw, 24px);
+  line-height: 1.3;
+}
+
+.feelings-view-all {
+  flex: none;
+  padding: 0;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.feelings-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.feelings-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.feeling-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.feeling-chip:hover,
+.feeling-chip:focus-visible {
+  border-color: var(--gold);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.feeling-chip-emoji {
+  font-size: 16px;
+  line-height: 1;
+}
+
 .feelings-intro {
   display: flex;
   align-items: flex-end;

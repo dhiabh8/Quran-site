@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Copy, LoaderCircle, Plus, RefreshCw, Users } from 'lu
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createKhatmah, khatmahInviteUrl, listMyKhatmahs } from '../../lib/khatmah'
+import { khatmahCopy } from '../../lib/khatmahCopy'
 import type { KhatmahListItem } from '../../lib/khatmahTypes'
 import './khatmah.css'
 
@@ -47,7 +48,7 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
     try {
       setItems(await listMyKhatmahs())
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load your Khatmahs.')
+      setError(err instanceof Error ? err.message : khatmahCopy.loadError)
     } finally {
       setLoading(false)
     }
@@ -61,7 +62,7 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
     event.preventDefault()
     if (!configured) return
     if (title.trim().length < 3 || creatorName.trim().length < 2) {
-      setError('Please add a name of at least 3 characters and your display name.')
+      setError(khatmahCopy.createValidationError)
       return
     }
     setCreating(true)
@@ -74,10 +75,10 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
         startedAt: startedAt || null,
         targetDate: targetDate || null,
       })
-      onToast('Your Khatmah is ready')
+      onToast(khatmahCopy.createSuccess)
       onOpen(created.inviteCode)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create the Khatmah.')
+      setError(err instanceof Error ? err.message : khatmahCopy.createError)
     } finally {
       setCreating(false)
     }
@@ -87,7 +88,7 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
     event.preventDefault()
     const code = codeFromInput(joinCode)
     if (!code) {
-      setError('Paste a valid invitation link or code.')
+      setError(khatmahCopy.invalidInvite)
       return
     }
     onOpen(code)
@@ -96,28 +97,29 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
   const copyLink = async (code: string) => {
     try {
       await navigator.clipboard.writeText(khatmahInviteUrl(code))
-      onToast('Invitation link copied')
+      onToast(khatmahCopy.copySuccess)
     } catch {
-      onToast('Could not copy the link')
+      onToast(khatmahCopy.copyError)
     }
   }
 
   return (
     <div className="page khatmah-list-page">
       <div className="page-heading">
-        <span className="section-kicker">TOGETHER</span>
-        <h1>Shared Khatmah</h1>
-        <p>الختمة الجماعية — one Quran journey, shared with the people you love.</p>
+        <span className="section-kicker">{khatmahCopy.togetherKicker}</span>
+        <h1>{khatmahCopy.sharedKhatmah}</h1>
+        <p>{khatmahCopy.listSubtitle}</p>
       </div>
 
       {!configured && (
         <div className="khatmah-empty">
           <Users size={30} />
-          <h3>Setup required</h3>
+          <h3>{khatmahCopy.setupRequired}</h3>
           <p>
-            Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> to{' '}
-            <code>.env.local</code>, apply the SQL migration in <code>supabase/migrations</code>, then
-            follow <code>SUPABASE_SETUP.md</code>. Nothing is sent anywhere until you do.
+            {khatmahCopy.setupAdd} <code>VITE_SUPABASE_URL</code> {khatmahCopy.setupAnd}{' '}
+            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> {khatmahCopy.setupTo} <code>.env.local</code>،{' '}
+            {khatmahCopy.setupApplyMigration} <code>supabase/migrations</code>، {khatmahCopy.setupThenFollow}{' '}
+            <code>SUPABASE_SETUP.md</code>. {khatmahCopy.setupNoData}
           </p>
         </div>
       )}
@@ -126,60 +128,59 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
         <>
           <div className="khatmah-list-actions">
             <button className="primary-button" onClick={() => setShowCreate((open) => !open)}>
-              <Plus size={17} /> {showCreate ? 'Close form' : 'Create a Khatmah'}
+              <Plus size={17} /> {showCreate ? khatmahCopy.closeForm : khatmahCopy.createAction}
             </button>
             <button className="ghost-button" onClick={() => void load()}>
-              <RefreshCw size={16} /> Refresh
+              <RefreshCw size={16} /> {khatmahCopy.refresh}
             </button>
           </div>
 
           {showCreate && (
             <form className="khatmah-form" onSubmit={(event) => void handleCreate(event)}>
-              <h2>Start a new shared journey</h2>
+              <h2>{khatmahCopy.startJourney}</h2>
               <label>
-                Group name
-                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder="Family Khatmah" />
+                {khatmahCopy.groupName}
+                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required placeholder={khatmahCopy.familyPlaceholder} />
               </label>
               <label>
-                Your display name
-                <input value={creatorName} onChange={(e) => setCreatorName(e.target.value)} maxLength={60} required placeholder="e.g. Aisha" />
+                {khatmahCopy.yourDisplayName}
+                <input value={creatorName} onChange={(e) => setCreatorName(e.target.value)} maxLength={60} required placeholder={khatmahCopy.aishaPlaceholder} />
               </label>
               <label>
-                Description <span>(optional)</span>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={600} rows={3} placeholder="A gentle note for everyone joining" />
+                {khatmahCopy.description} <span>{khatmahCopy.optional}</span>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={600} rows={3} placeholder={khatmahCopy.descriptionPlaceholder} />
               </label>
               <div className="khatmah-form-row">
                 <label>
-                  Start date <span>(optional)</span>
+                  {khatmahCopy.startDate} <span>{khatmahCopy.optional}</span>
                   <input type="date" value={startedAt} onChange={(e) => setStartedAt(e.target.value)} />
                 </label>
                 <label>
-                  Target date <span>(optional)</span>
+                  {khatmahCopy.targetDate} <span>{khatmahCopy.optional}</span>
                   <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} min={startedAt || undefined} />
                 </label>
               </div>
               <p className="khatmah-form-note">
-                You will join anonymously in this browser. Clearing browser data may prevent
-                recovery of your creator identity.
+                {khatmahCopy.anonymousNote}
               </p>
               <button className="primary-button" disabled={creating}>
                 {creating ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}
-                {creating ? 'Creating…' : 'Create Khatmah'}
+                {creating ? khatmahCopy.creating : khatmahCopy.createSubmit}
               </button>
             </form>
           )}
 
           <form className="khatmah-join-form" onSubmit={handleJoin}>
-            <label htmlFor="khatmah-code">Have an invitation?</label>
+            <label htmlFor="khatmah-code">{khatmahCopy.haveInvitation}</label>
             <div className="khatmah-join-row">
               <input
                 id="khatmah-code"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
-                placeholder="Paste invitation link or code"
+                placeholder={khatmahCopy.pasteInvitation}
                 dir="ltr"
               />
-              <button className="ghost-button" type="submit">Open invitation</button>
+              <button className="ghost-button" type="submit">{khatmahCopy.openInvitation}</button>
             </div>
           </form>
 
@@ -187,13 +188,13 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
 
           {loading ? (
             <div className="khatmah-loading" role="status">
-              <LoaderCircle className="spin" size={26} /> Loading your Khatmahs…
+              <LoaderCircle className="spin" size={26} /> {khatmahCopy.loadingKhatmahs}
             </div>
           ) : items.length === 0 ? (
             <div className="khatmah-empty">
               <Users size={28} />
-              <h3>No Khatmahs yet</h3>
-              <p>Create one above, or open an invitation link from someone you know.</p>
+              <h3>{khatmahCopy.noKhatmahs}</h3>
+              <p>{khatmahCopy.noKhatmahsBody}</p>
             </div>
           ) : (
             <div className="khatmah-card-grid">
@@ -201,20 +202,20 @@ export function KhatmahList({ configured, onOpen, onToast }: KhatmahListProps) {
                 <article className="khatmah-card" key={item.id}>
                   <div className="khatmah-card-top">
                     <span className={`khatmah-badge khatmah-badge--${item.status}`}>
-                      {item.status === 'completed' ? 'Completed' : 'Active'}
+                      {item.status === 'completed' ? khatmahCopy.completedStatus : khatmahCopy.activeStatus}
                     </span>
-                    <span className="khatmah-role">{item.viewer_role === 'owner' ? 'Creator' : 'Participant'}</span>
+                    <span className="khatmah-role">{item.viewer_role === 'owner' ? khatmahCopy.creatorRole : khatmahCopy.participantRole}</span>
                   </div>
                   <h3>{item.title}</h3>
-                  <p>{item.completed_count} of 30 juz completed · {item.participant_count} participants</p>
+                  <p>{item.completed_count} {khatmahCopy.ofThirtyJuz} · {item.participant_count} {khatmahCopy.participantUnit}</p>
                   <div className="khatmah-mini-progress" aria-hidden="true">
                     <span style={{ width: `${(item.completed_count / 30) * 100}%` }} />
                   </div>
                   <div className="khatmah-card-actions">
                     <button className="text-button" onClick={() => onOpen(item.invite_code)}>
-                      Open <ArrowLeft size={15} />
+                      {khatmahCopy.open} <ArrowLeft size={15} />
                     </button>
-                    <button className="icon-button" title="Copy invitation link" aria-label="Copy invitation link" onClick={() => void copyLink(item.invite_code)}>
+                    <button className="icon-button" title={khatmahCopy.copyInvitationLink} aria-label={khatmahCopy.copyInvitationLink} onClick={() => void copyLink(item.invite_code)}>
                       <Copy size={16} />
                     </button>
                   </div>

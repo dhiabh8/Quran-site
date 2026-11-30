@@ -36,37 +36,31 @@ interface PrayerRow {
   icon: typeof Sun
 }
 
+interface CityOption {
+  label: string
+  aliases: string[]
+}
+
 type PrayerLocation =
   | { kind: 'address'; value: string }
   | { kind: 'coords'; latitude: number; longitude: number; label: string }
 
 const DEFAULT_LOCATION: PrayerLocation = { kind: 'address', value: 'مكة المكرمة' }
 
-const CITY_OPTIONS = [
-  'مكة المكرمة',
-  'Makkah',
-  'المدينة المنورة',
-  'Madinah',
-  'الرياض',
-  'Riyadh',
-  'القاهرة',
-  'Cairo',
-  'دبي',
-  'Dubai',
-  'الدار البيضاء',
-  'Casablanca',
-  'الجزائر',
-  'Algiers',
-  'تونس',
-  'Tunis',
-  'عمّان',
-  'Amman',
-  'إسطنبول',
-  'Istanbul',
-  'لندن',
-  'London',
-  'نيويورك',
-  'New York',
+// Existing city data, with Arabic labels first and English aliases kept for search.
+const CITY_OPTIONS: CityOption[] = [
+  { label: 'مكة المكرمة', aliases: ['Makkah', 'Mecca'] },
+  { label: 'المدينة المنورة', aliases: ['Madinah', 'Medina'] },
+  { label: 'الرياض', aliases: ['Riyadh'] },
+  { label: 'القاهرة', aliases: ['Cairo'] },
+  { label: 'دبي', aliases: ['Dubai'] },
+  { label: 'الدار البيضاء', aliases: ['Casablanca'] },
+  { label: 'الجزائر', aliases: ['Algiers'] },
+  { label: 'تونس', aliases: ['Tunis'] },
+  { label: 'عمّان', aliases: ['Amman'] },
+  { label: 'إسطنبول', aliases: ['Istanbul'] },
+  { label: 'لندن', aliases: ['London'] },
+  { label: 'نيويورك', aliases: ['New York'] },
 ]
 
 const PRAYER_NAMES: Record<PrayerKey, string> = {
@@ -88,7 +82,11 @@ function toMinutes(value: string) {
 }
 
 function formatNow(date: Date) {
-  return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(date)
+  return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+    hour: '2-digit',
+    minute: '2-digit',
+    numberingSystem: 'latn',
+  }).format(date)
 }
 
 export function PrayerTimesCard() {
@@ -96,19 +94,41 @@ export function PrayerTimesCard() {
   const [addressInput, setAddressInput] = useState(() =>
     location.kind === 'address' ? location.value : location.label,
   )
+  const [cityOpen, setCityOpen] = useState(false)
   const [timings, setTimings] = useState<PrayerTimings | null>(null)
   const [hijri, setHijri] = useState('')
   const [locationLabel, setLocationLabel] = useState(location.kind === 'address' ? location.value : location.label)
   const [loading, setLoading] = useState(true)
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
   const [now, setNow] = useState(() => new Date())
   const requestRef = useRef(0)
+  const cityBoxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    if (!cityOpen) return
+    const handleOutside = (event: PointerEvent) => {
+      if (!cityBoxRef.current?.contains(event.target as Node)) setCityOpen(false)
+    }
+    document.addEventListener('pointerdown', handleOutside)
+    return () => document.removeEventListener('pointerdown', handleOutside)
+  }, [cityOpen])
+
+  const filteredCities = useMemo(() => {
+    const query = addressInput.trim().toLowerCase()
+    if (!query) return CITY_OPTIONS
+    return CITY_OPTIONS.filter(
+      (city) =>
+        city.label.includes(addressInput.trim()) ||
+        city.aliases.some((alias) => alias.toLowerCase().includes(query)),
+    )
+  }, [addressInput])
 
   const loadTimings = useCallback(async (target: PrayerLocation) => {
     const request = ++requestRef.current
@@ -157,23 +177,34 @@ export function PrayerTimesCard() {
     void loadTimings(location)
   }, [loadTimings, location])
 
+  const selectCity = (city: CityOption) => {
+    setStatus('')
+    setCityOpen(false)
+    setAddressInput(city.label)
+    setLocation({ kind: 'address', value: city.label })
+  }
+
   const handleAddressSubmit = (event: FormEvent) => {
     event.preventDefault()
+    setCityOpen(false)
     const value = addressInput.trim()
     if (!value) {
       setError(ui.prayer.empty)
       return
     }
+    setStatus('')
     setLocation({ kind: 'address', value })
   }
 
   const handleLocate = () => {
     if (!('geolocation' in navigator)) {
-      setError(ui.prayer.locationError)
+      setStatus(ui.prayer.locationDenied)
+      setLocation(DEFAULT_LOCATION)
       return
     }
     setLocating(true)
     setError('')
+    setStatus('')
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false)
@@ -186,7 +217,8 @@ export function PrayerTimesCard() {
       },
       () => {
         setLocating(false)
-        setError(ui.prayer.locationError)
+        setStatus(ui.prayer.locationDenied)
+        setLocation(DEFAULT_LOCATION)
       },
       { timeout: 8000, maximumAge: 600_000 },
     )
@@ -220,8 +252,8 @@ export function PrayerTimesCard() {
           <span className="section-kicker">
             <Clock3 size={13} /> {ui.prayer.kicker}
           </span>
-          <h2 id="prayer-heading">{ui.prayer.title}</h2>
-          <p className="prayer-times-subtitle">
+          <h2 id="prayer-heading" dir="rtl" lang="ar">{ui.prayer.title}</h2>
+          <p className="prayer-times-subtitle" dir="rtl" lang="ar">
             <MapPin size={14} />
             <span>{locationLabel}</span>
             {hijri && <span className="prayer-times-dot">·</span>}
@@ -234,7 +266,7 @@ export function PrayerTimesCard() {
           </span>
           <strong dir="ltr">{formatNow(now)}</strong>
           {nextPrayer && (
-            <span>
+            <span dir="rtl" lang="ar">
               {ui.prayer.next}: {nextPrayer.name} <b dir="ltr">{nextPrayer.time}</b>
             </span>
           )}
@@ -242,28 +274,56 @@ export function PrayerTimesCard() {
       </div>
 
       <form className="prayer-location-form" onSubmit={handleAddressSubmit}>
-        <label htmlFor="prayer-city">{ui.prayer.cityLabel}</label>
-        <div className="prayer-location-row">
-          <input
-            id="prayer-city"
-            list="prayer-city-options"
-            value={addressInput}
-            onChange={(event) => setAddressInput(event.target.value)}
-            placeholder={ui.prayer.cityPlaceholder}
-            dir="auto"
-          />
-          <datalist id="prayer-city-options">
-            {CITY_OPTIONS.map((city) => (
-              <option key={city} value={city} />
-            ))}
-          </datalist>
-          <button className="prayer-submit" type="submit">{ui.prayer.showTimes}</button>
+        <label htmlFor="prayer-city" dir="rtl" lang="ar">{ui.prayer.cityLabel}</label>
+        <div className="prayer-location-row" ref={cityBoxRef}>
+          <div className="prayer-city-field">
+            <input
+              id="prayer-city"
+              value={addressInput}
+              onChange={(event) => {
+                setAddressInput(event.target.value)
+                setCityOpen(true)
+              }}
+              onFocus={() => setCityOpen(true)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setCityOpen(false)
+              }}
+              placeholder={ui.prayer.cityPlaceholder}
+              autoComplete="off"
+              dir="auto"
+              aria-expanded={cityOpen}
+              aria-controls="prayer-city-options"
+            />
+            {cityOpen && (
+              <div className="prayer-city-menu" id="prayer-city-options" role="listbox" dir="rtl" lang="ar">
+                {filteredCities.length === 0 ? (
+                  <p className="prayer-city-empty">{ui.prayer.cityNoMatch}</p>
+                ) : (
+                  filteredCities.map((city) => (
+                    <button
+                      key={city.label}
+                      type="button"
+                      role="option"
+                      aria-selected={addressInput === city.label}
+                      onClick={() => selectCity(city)}
+                      onPointerDown={(event) => event.preventDefault()}
+                    >
+                      {city.label}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          <button className="prayer-submit" type="submit" dir="rtl" lang="ar">{ui.prayer.showTimes}</button>
           <button
             className="prayer-locate"
             type="button"
             onClick={handleLocate}
             disabled={locating}
             aria-label={ui.prayer.useLocation}
+            dir="rtl"
+            lang="ar"
           >
             <Navigation size={16} />
             {locating ? ui.prayer.locating : ui.prayer.useLocation}
@@ -271,6 +331,7 @@ export function PrayerTimesCard() {
         </div>
       </form>
 
+      {status && <div className="prayer-times-status prayer-times-status--notice" role="status">{status}</div>}
       {error && <div className="prayer-times-status" role="alert">{error}</div>}
 
       {loading ? (

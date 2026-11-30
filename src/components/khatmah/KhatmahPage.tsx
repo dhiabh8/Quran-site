@@ -26,6 +26,7 @@ import {
   subscribeToKhatmah,
   updateDisplayName,
 } from '../../lib/khatmah'
+import { khatmahCopy } from '../../lib/khatmahCopy'
 import type { KhatmahPreview, KhatmahSnapshot } from '../../lib/khatmahTypes'
 import { JuzCard } from './JuzCard'
 import './khatmah.css'
@@ -57,7 +58,7 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
 
   const load = useCallback(async () => {
     if (!configured) {
-      setError('Shared Khatmah is not configured yet. See SUPABASE_SETUP.md.')
+      setError(khatmahCopy.notConfigured)
       setLoading(false)
       return
     }
@@ -74,7 +75,7 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
     } catch (err) {
       setPreview(null)
       setSnapshot(null)
-      setError(errorMessage(err, 'Could not open this Khatmah.'))
+      setError(errorMessage(err, khatmahCopy.openError))
     } finally {
       setLoading(false)
     }
@@ -112,7 +113,7 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
       if (success) onToast(success)
       await load()
     } catch (err) {
-      const message = errorMessage(err, 'Something went wrong. Please try again.')
+      const message = errorMessage(err, khatmahCopy.genericError)
       setActionError(message)
       onToast(message)
     } finally {
@@ -123,10 +124,10 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
   const handleJoin = (event: FormEvent) => {
     event.preventDefault()
     if (displayName.trim().length < 2) {
-      setActionError('Please enter a display name of at least 2 characters.')
+      setActionError(khatmahCopy.joinNameError)
       return
     }
-    void run(() => joinKhatmah(inviteRef, displayName), 'You joined the Khatmah')
+    void run(() => joinKhatmah(inviteRef, displayName), khatmahCopy.joinedSuccess)
   }
 
   const handleNameSave = (event: FormEvent) => {
@@ -134,7 +135,7 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
     if (!snapshot?.currentParticipantId || nameDraft.trim().length < 2) return
     void run(
       () => updateDisplayName(snapshot.currentParticipantId as string, nameDraft),
-      'Display name updated',
+      khatmahCopy.nameUpdated,
     ).then(() => setEditingName(false))
   }
 
@@ -142,13 +143,13 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
   const copyInvite = async () => {
     try {
       await navigator.clipboard.writeText(inviteUrl)
-      onToast('Invitation link copied')
+      onToast(khatmahCopy.copySuccess)
     } catch {
-      onToast('Could not copy the link')
+      onToast(khatmahCopy.copyError)
     }
   }
   const shareWhatsApp = () => {
-    const text = `Join our shared Khatmah${preview ? ` — ${preview.title}` : ''}: ${inviteUrl}`
+    const text = `${khatmahCopy.shareWhatsAppPrefix}${preview ? ` — ${preview.title}` : ''}: ${inviteUrl}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
   }
 
@@ -156,7 +157,7 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
     return (
       <div className="page khatmah-page">
         <div className="khatmah-loading" role="status">
-          <LoaderCircle className="spin" size={28} /> Opening Khatmah…
+          <LoaderCircle className="spin" size={28} /> {khatmahCopy.opening}
         </div>
       </div>
     )
@@ -167,10 +168,10 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
       <div className="page khatmah-page">
         <div className="khatmah-empty khatmah-empty--large">
           <LockKeyhole size={30} />
-          <h3>{error || 'This Khatmah could not be opened.'}</h3>
-          <p>Check the invitation link, or ask the creator to send a new one.</p>
+          <h3>{error || khatmahCopy.openError}</h3>
+          <p>{khatmahCopy.checkInvitation}</p>
           <button className="primary-button" onClick={onBack}>
-            <ArrowLeft size={16} /> Shared Khatmah
+            <ArrowLeft size={16} /> {khatmahCopy.sharedKhatmah}
           </button>
         </div>
       </div>
@@ -190,32 +191,32 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
     <div className="page khatmah-page">
       <div className="khatmah-page-top">
         <button className="text-button" onClick={onBack}>
-          <ArrowLeft size={16} /> Shared Khatmah
+          <ArrowLeft size={16} /> {khatmahCopy.sharedKhatmah}
         </button>
         <span className={`khatmah-connection ${connected ? 'is-online' : 'is-offline'}`}>
           {connected ? <Wifi size={13} /> : <WifiOff size={13} />}
-          {connected ? 'Live updates on' : 'Reconnecting…'}
+          {connected ? khatmahCopy.liveOn : khatmahCopy.reconnecting}
         </span>
       </div>
 
       <header className="khatmah-hero">
         <div>
-          <span className="section-kicker">SHARED JOURNEY</span>
+          <span className="section-kicker">{khatmahCopy.journeyKicker}</span>
           <h1>{title}</h1>
           <p className="khatmah-hero-ar" dir="rtl" lang="ar">الختمة الجماعية</p>
           {description && <p className="khatmah-hero-description">{description}</p>}
           <div className="khatmah-hero-meta">
-            <span><Users size={14} /> {preview.participant_count} participants</span>
-            {preview.target_date && <span>Target: {preview.target_date}</span>}
-            {snapshot?.khatmah.status === 'completed' && <span className="khatmah-badge khatmah-badge--completed">Completed</span>}
+            <span><Users size={14} /> {preview.participant_count} {khatmahCopy.participantUnit}</span>
+            {preview.target_date && <span>{khatmahCopy.targetPrefix}{preview.target_date}</span>}
+            {snapshot?.khatmah.status === 'completed' && <span className="khatmah-badge khatmah-badge--completed">{khatmahCopy.completedStatus}</span>}
           </div>
         </div>
         <div className="khatmah-invite" dir="ltr">
-          <span>Invitation link</span>
+          <span>{khatmahCopy.invitationLink}</span>
           <code>{inviteUrl}</code>
           <div className="khatmah-invite-actions">
-            <button className="ghost-button" onClick={() => void copyInvite()}><Copy size={15} /> Copy link</button>
-            <button className="primary-button" onClick={shareWhatsApp}>Share on WhatsApp</button>
+            <button className="ghost-button" onClick={() => void copyInvite()}><Copy size={15} /> {khatmahCopy.copyLink}</button>
+            <button className="primary-button" onClick={shareWhatsApp}>{khatmahCopy.shareWhatsApp}</button>
           </div>
         </div>
       </header>
@@ -224,40 +225,35 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
 
       {!snapshot ? (
         <section className="khatmah-join-panel">
-          <span className="section-kicker">YOU ARE INVITED</span>
-          <h2>Join this Khatmah</h2>
-          <p>
-            Enter the name your group should see. You can join without an account — no email or
-            password needed.
-          </p>
+          <span className="section-kicker">{khatmahCopy.invitedKicker}</span>
+          <h2>{khatmahCopy.joinThisKhatmah}</h2>
+          <p>{khatmahCopy.joinIntro}</p>
           {!preview.joining_open && (
             <p className="khatmah-error" role="status">
-              The creator has closed joining for this Khatmah.
+              {khatmahCopy.joiningClosed}
             </p>
           )}
           <form onSubmit={handleJoin}>
-            <label htmlFor="khatmah-name">Your display name</label>
+            <label htmlFor="khatmah-name">{khatmahCopy.yourDisplayName}</label>
             <div className="khatmah-join-row">
               <input
                 id="khatmah-name"
                 value={displayName}
                 onChange={(event) => setDisplayName(event.target.value)}
                 maxLength={60}
-                placeholder="e.g. Maryam"
+                placeholder={khatmahCopy.maryamPlaceholder}
                 disabled={!preview.joining_open || busy}
               />
               <button className="primary-button" disabled={!preview.joining_open || busy}>
                 {busy ? <LoaderCircle className="spin" size={16} /> : <Check size={16} />}
-                Join Khatmah
+                {khatmahCopy.joinKhatmah}
               </button>
             </div>
           </form>
           <p className="khatmah-privacy-note">
-            Your anonymous session is kept in this browser. If you clear browser data, you may not
-            be able to recover your identity or progress. A display name is never used as proof of
-            identity.
+            {khatmahCopy.privacyNote}
           </p>
-          <button className="text-button" onClick={onHome}><Home size={15} /> Back to NOOR home</button>
+          <button className="text-button" onClick={onHome}><Home size={15} /> {khatmahCopy.backToNoorHome}</button>
         </section>
       ) : (
         <>
@@ -267,55 +263,55 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
               <h2 id="khatmah-complete-heading" dir="rtl" lang="ar">الحمد لله، اكتملت الختمة!</h2>
               <p dir="rtl" lang="ar">اجتمعتم على تلاوة كتاب الله، تقبّل الله منكم.</p>
               <p className="khatmah-complete-en">
-                All 30 juz are complete. May Allah accept this shared recitation from you all.
+                {khatmahCopy.completionEn}
               </p>
               <div className="khatmah-complete-actions">
-                <button className="primary-button" onClick={onBack}>View Khatmah history</button>
-                <button className="ghost-button" onClick={onHome}>Back to home</button>
+                <button className="primary-button" onClick={onBack}>{khatmahCopy.viewHistory}</button>
+                <button className="ghost-button" onClick={onHome}>{khatmahCopy.backToHome}</button>
               </div>
             </section>
           ) : (
-            <section className="khatmah-dashboard" aria-label="Shared progress">
+            <section className="khatmah-dashboard" aria-label={khatmahCopy.sharedProgressAria}>
               <div className="khatmah-progress-head">
                 <div>
-                  <span className="section-kicker">SHARED PROGRESS</span>
-                  <h2>{percent}% complete</h2>
+                  <span className="section-kicker">{khatmahCopy.progressKicker}</span>
+                  <h2>{percent}% {khatmahCopy.percentComplete}</h2>
                 </div>
                 <button className="text-button" disabled={busy} onClick={() => void load()}>
-                  <RefreshCw size={15} /> Refresh
+                  <RefreshCw size={15} /> {khatmahCopy.refresh}
                 </button>
               </div>
               <div className="khatmah-progress-track" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
                 <span style={{ width: `${percent}%` }} />
               </div>
               <div className="khatmah-stats">
-                <div><strong>{completed}</strong><span>Completed juz</span></div>
-                <div><strong>{30 - completed}</strong><span>Remaining juz</span></div>
-                <div><strong>{participants.length}</strong><span>Participants</span></div>
+                <div><strong>{completed}</strong><span>{khatmahCopy.completedJuz}</span></div>
+                <div><strong>{30 - completed}</strong><span>{khatmahCopy.remainingJuz}</span></div>
+                <div><strong>{participants.length}</strong><span>{khatmahCopy.participantsLabel}</span></div>
               </div>
             </section>
           )}
 
           <section className="khatmah-participants" aria-labelledby="khatmah-participants-heading">
             <div className="khatmah-section-head">
-              <h2 id="khatmah-participants-heading">Participants</h2>
+              <h2 id="khatmah-participants-heading">{khatmahCopy.participantsLabel}</h2>
               {isOwner && (
                 <div className="khatmah-owner-controls">
                   <button
                     className="text-button"
                     disabled={busy}
-                    onClick={() => void run(() => autoAssignJuz(snapshot.khatmah.id), 'Available juz distributed')}
+                    onClick={() => void run(() => autoAssignJuz(snapshot.khatmah.id), khatmahCopy.distributedToast)}
                   >
-                    Auto-assign available juz
+                    {khatmahCopy.autoAssign}
                   </button>
                   <label className="khatmah-toggle">
                     <input
                       type="checkbox"
                       checked={snapshot.khatmah.joining_open}
                       disabled={busy}
-                      onChange={(event) => void run(() => setJoiningOpen(snapshot.khatmah.id, event.target.checked), 'Joining settings updated')}
+                      onChange={(event) => void run(() => setJoiningOpen(snapshot.khatmah.id, event.target.checked), khatmahCopy.joiningUpdated)}
                     />
-                    Allow new participants
+                    {khatmahCopy.allowNewParticipants}
                   </label>
                 </div>
               )}
@@ -329,10 +325,10 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
                     <span className="khatmah-avatar">{participant.display_name.slice(0, 1).toUpperCase()}</span>
                     <div>
                       <strong>{participant.display_name}</strong>
-                      <span>{participant.role === 'owner' ? 'Creator' : 'Participant'} · {done}/{mine} juz</span>
+                      <span>{participant.role === 'owner' ? khatmahCopy.creatorRole : khatmahCopy.participantRole} · {done}/{mine} {khatmahCopy.juzUnit}</span>
                     </div>
                     {participant.id === snapshot.currentParticipantId && !editingName && (
-                      <button className="text-button" onClick={() => { setNameDraft(participant.display_name); setEditingName(true) }}>Edit name</button>
+                      <button className="text-button" onClick={() => { setNameDraft(participant.display_name); setEditingName(true) }}>{khatmahCopy.editName}</button>
                     )}
                   </div>
                 )
@@ -340,11 +336,11 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
             </div>
             {editingName && currentName && (
               <form className="khatmah-name-form" onSubmit={handleNameSave}>
-                <label htmlFor="khatmah-rename">Update your display name</label>
+                <label htmlFor="khatmah-rename">{khatmahCopy.updateDisplayName}</label>
                 <div className="khatmah-join-row">
                   <input id="khatmah-rename" value={nameDraft} onChange={(e) => setNameDraft(e.target.value)} maxLength={60} />
-                  <button className="ghost-button" disabled={busy}>Save</button>
-                  <button type="button" className="text-button" onClick={() => setEditingName(false)}>Cancel</button>
+                  <button className="ghost-button" disabled={busy}>{khatmahCopy.save}</button>
+                  <button type="button" className="text-button" onClick={() => setEditingName(false)}>{khatmahCopy.cancel}</button>
                 </div>
               </form>
             )}
@@ -353,17 +349,17 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
           <section className="khatmah-section" aria-labelledby="khatmah-juz-heading">
             <div className="khatmah-section-head">
               <div>
-                <span className="section-kicker">THIRTY JUZ</span>
-                <h2 id="khatmah-juz-heading">Juz assignments</h2>
+                <span className="section-kicker">{khatmahCopy.thirtyJuzKicker}</span>
+                <h2 id="khatmah-juz-heading">{khatmahCopy.juzAssignments}</h2>
               </div>
               <span className="khatmah-hint">
-                Opening a juz in the reader never marks it complete.
+                {khatmahCopy.readerHint}
               </span>
             </div>
             <div className="khatmah-juz-grid">
               {juz.length === 0 ? (
                 <div className="khatmah-empty">
-                  <p>No juz records were found for this Khatmah.</p>
+                  <p>{khatmahCopy.noJuzRecords}</p>
                 </div>
               ) : (
                 juz.map((item) => (
@@ -375,9 +371,9 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
                     currentParticipantId={snapshot.currentParticipantId}
                     busy={busy}
                     onAssign={(participantId) => void run(() => assignJuz(item.id, participantId))}
-                    onSelect={() => void run(() => selfSelectJuz(item.id), 'Juz added to your journey')}
+                    onSelect={() => void run(() => selfSelectJuz(item.id), khatmahCopy.juzAddedToast)}
                     onStatus={(status: 'in_progress' | 'completed' | 'assigned') =>
-                      void run(() => setJuzStatus(item.id, status), status === 'completed' ? 'Juz marked complete' : undefined)
+                      void run(() => setJuzStatus(item.id, status), status === 'completed' ? khatmahCopy.juzCompletedToast : undefined)
                     }
                     onRead={(surah, ayah) => onOpenSurah(surah, ayah)}
                     onToast={onToast}
@@ -388,8 +384,7 @@ export function KhatmahPage({ inviteRef, configured, onBack, onHome, onOpenSurah
           </section>
 
           <p className="khatmah-no-gamification">
-            This is a shared act of worship, not a competition. Progress is recorded only when a
-            participant deliberately marks a juz complete.
+            {khatmahCopy.noGamification}
           </p>
         </>
       )}

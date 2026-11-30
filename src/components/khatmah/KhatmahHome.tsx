@@ -22,7 +22,7 @@ export function KhatmahHome({ configured, onOpen }: KhatmahHomeProps) {
         </p>
         {!configured && (
           <p className="khatmah-setup-note" dir="rtl">
-            {ui.khatmahTeaser.setup} (<code>SUPABASE_SETUP.md</code>)
+            {ui.khatmahTeaser.setup}
           </p>
         )}
       </div>
