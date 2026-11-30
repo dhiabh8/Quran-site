@@ -328,12 +328,12 @@ begin
   while v_attempt < 5 loop
     v_code := public.generate_invite_code();
     begin
-      insert into public.khatmahs
+      insert into public.khatmahs as k
         (title, description, creator_id, invite_code, started_at, target_date)
       values
         (btrim(p_title), nullif(btrim(coalesce(p_description, '')), ''), v_user, v_code,
          p_started_at, p_target_date)
-      returning id, invite_code into v_id, v_code;
+      returning k.id, k.invite_code into v_id, v_code;
       exit;
     exception when unique_violation then
       v_attempt := v_attempt + 1;

@@ -14,18 +14,41 @@ function message(error: { message?: string } | null, fallback: string) {
   return error?.message || fallback
 }
 
+/** Shared in-flight sign-in so concurrent callers cannot create multiple anonymous users. */
+let anonymousSignIn: Promise<string> | null = null
+
+function signInAnonymouslyOnce(client: ReturnType<typeof requireSupabase>): Promise<string> {
+  if (!anonymousSignIn) {
+    anonymousSignIn = client.auth
+      .signInAnonymously()
+      .then(({ data, error }) => {
+        if (error || !data.user || !data.session) {
+          throw new Error(message(error, 'Anonymous sign-in is not available. Ask the site owner to enable it in Supabase.'))
+        }
+        return data.user.id
+      })
+      .finally(() => {
+        anonymousSignIn = null
+      })
+  }
+  return anonymousSignIn
+}
+
 /** Signs in an anonymous user only when needed; the session persists in this browser. */
 export async function ensureAnonymousIdentity(): Promise<string> {
   const client = requireSupabase()
   const { data, error } = await client.auth.getUser()
-  if (error) throw new Error(message(error, 'Could not check your session.'))
-  if (data.user) return data.user.id
 
-  const { data: created, error: signInError } = await client.auth.signInAnonymously()
-  if (signInError || !created.user) {
-    throw new Error(message(signInError, 'Anonymous sign-in is not available. Ask the site owner to enable it in Supabase.'))
+  if (error) {
+    // A first-time visitor has no session yet; that is expected, not fatal.
+    if (error.name !== 'AuthSessionMissingError') {
+      throw new Error(message(error, 'Could not check your session.'))
+    }
+  } else if (data.user) {
+    return data.user.id
   }
-  return created.user.id
+
+  return signInAnonymouslyOnce(client)
 }
 
 export async function getKhatmahPreview(inviteCode: string): Promise<KhatmahPreview> {
