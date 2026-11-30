@@ -1,33 +1,19 @@
-import { Clock3, CloudSun, MapPin, MoonStar, Navigation, Sun, Sunrise, Sunset } from 'lucide-react'
+import { Clock3, CloudSun, MapPin, MoonStar, Navigation, RefreshCw, Sun, Sunrise, Sunset } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { formatCount, ui } from '../lib/i18n'
+import {
+  DEFAULT_PRAYER_CITY,
+  PRAYER_CITIES,
+  fetchPrayerTimes,
+  requestKey,
+  resolveCity,
+  type PrayerCity,
+  type PrayerRequest,
+  type PrayerTimings,
+} from '../lib/prayerTimes'
 import { useStoredState } from '../lib/useStoredState'
 
-interface PrayerTimings {
-  Fajr: string
-  Sunrise: string
-  Dhuhr: string
-  Asr: string
-  Maghrib: string
-  Isha: string
-}
-
 type PrayerKey = keyof PrayerTimings
-
-interface AladhanResponse {
-  code: number
-  data?: {
-    timings: PrayerTimings
-    date: {
-      hijri: {
-        day: string
-        month: { en: string; ar?: string }
-        year: string
-      }
-    }
-  }
-}
 
 interface PrayerRow {
   id: PrayerKey
@@ -36,32 +22,9 @@ interface PrayerRow {
   icon: typeof Sun
 }
 
-interface CityOption {
-  label: string
-  aliases: string[]
+interface CitySelection {
+  id: string
 }
-
-type PrayerLocation =
-  | { kind: 'address'; value: string }
-  | { kind: 'coords'; latitude: number; longitude: number; label: string }
-
-const DEFAULT_LOCATION: PrayerLocation = { kind: 'address', value: 'مكة المكرمة' }
-
-// Existing city data, with Arabic labels first and English aliases kept for search.
-const CITY_OPTIONS: CityOption[] = [
-  { label: 'مكة المكرمة', aliases: ['Makkah', 'Mecca'] },
-  { label: 'المدينة المنورة', aliases: ['Madinah', 'Medina'] },
-  { label: 'الرياض', aliases: ['Riyadh'] },
-  { label: 'القاهرة', aliases: ['Cairo'] },
-  { label: 'دبي', aliases: ['Dubai'] },
-  { label: 'الدار البيضاء', aliases: ['Casablanca'] },
-  { label: 'الجزائر', aliases: ['Algiers'] },
-  { label: 'تونس', aliases: ['Tunis'] },
-  { label: 'عمّان', aliases: ['Amman'] },
-  { label: 'إسطنبول', aliases: ['Istanbul'] },
-  { label: 'لندن', aliases: ['London'] },
-  { label: 'نيويورك', aliases: ['New York'] },
-]
 
 const PRAYER_NAMES: Record<PrayerKey, string> = {
   Fajr: ui.prayer.fajr,
@@ -72,12 +35,8 @@ const PRAYER_NAMES: Record<PrayerKey, string> = {
   Isha: ui.prayer.isha,
 }
 
-function cleanTime(value: string) {
-  return value.split(' ')[0]?.slice(0, 5) ?? value
-}
-
 function toMinutes(value: string) {
-  const [hours, minutes] = cleanTime(value).split(':').map(Number)
+  const [hours, minutes] = value.split(':').map(Number)
   return hours * 60 + minutes
 }
 
@@ -89,21 +48,39 @@ function formatNow(date: Date) {
   }).format(date)
 }
 
+function cityLocationLabel(city: PrayerCity) {
+  return `${city.label}، ${city.countryLabel}`
+}
+
+function methodNote(request: PrayerRequest) {
+  if (request.kind === 'city' && request.city.method !== undefined) {
+    return ui.prayer.methodNote.replace('{method}', formatCount(request.city.method))
+  }
+  return ui.prayer.defaultMethodNote
+}
+
 export function PrayerTimesCard() {
-  const [location, setLocation] = useStoredState<PrayerLocation>('noor.prayer.location', DEFAULT_LOCATION)
-  const [addressInput, setAddressInput] = useState(() =>
-    location.kind === 'address' ? location.value : location.label,
-  )
+  const [selection, setSelection] = useStoredState<CitySelection>('noor.prayer.city', {
+    id: DEFAULT_PRAYER_CITY.id,
+  })
+  const selectedCity = resolveCity(selection)
+
+  const [request, setRequest] = useState<PrayerRequest>({ kind: 'city', city: selectedCity })
+  const [query, setQuery] = useState(() => cityLocationLabel(selectedCity))
   const [cityOpen, setCityOpen] = useState(false)
   const [timings, setTimings] = useState<PrayerTimings | null>(null)
   const [hijri, setHijri] = useState('')
-  const [locationLabel, setLocationLabel] = useState(location.kind === 'address' ? location.value : location.label)
+  const [locationLabel, setLocationLabel] = useState(() => cityLocationLabel(selectedCity))
+  const [calculationNote, setCalculationNote] = useState(() => methodNote({ kind: 'city', city: selectedCity }))
   const [loading, setLoading] = useState(true)
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
   const [now, setNow] = useState(() => new Date())
+
   const requestRef = useRef(0)
+  const lastKeyRef = useRef('')
+  const abortRef = useRef<AbortController | null>(null)
   const cityBoxRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -120,105 +97,86 @@ export function PrayerTimesCard() {
     return () => document.removeEventListener('pointerdown', handleOutside)
   }, [cityOpen])
 
-  const filteredCities = useMemo(() => {
-    const query = addressInput.trim().toLowerCase()
-    if (!query) return CITY_OPTIONS
-    return CITY_OPTIONS.filter(
-      (city) =>
-        city.label.includes(addressInput.trim()) ||
-        city.aliases.some((alias) => alias.toLowerCase().includes(query)),
-    )
-  }, [addressInput])
+  const load = useCallback(async (target: PrayerRequest, force = false) => {
+    const key = requestKey(target)
+    if (!force && key === lastKeyRef.current) return
+    lastKeyRef.current = key
 
-  const loadTimings = useCallback(async (target: PrayerLocation) => {
-    const request = ++requestRef.current
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    const currentRequest = ++requestRef.current
+
     setLoading(true)
     setError('')
 
-    const params = new URLSearchParams({ method: '2' })
-    let endpoint = 'timingsByAddress'
-    let label = target.kind === 'address' ? target.value.trim() : target.label
-
-    if (target.kind === 'coords') {
-      endpoint = 'timings'
-      params.set('latitude', String(target.latitude))
-      params.set('longitude', String(target.longitude))
-    } else {
-      const value = target.value.trim() || 'مكة المكرمة'
-      params.set('address', value)
-      label = value
-    }
-
     try {
-      const response = await fetch(`https://api.aladhan.com/v1/${endpoint}?${params.toString()}`)
-      if (!response.ok) throw new Error('request failed')
-      const json = (await response.json()) as AladhanResponse
-      if (request !== requestRef.current) return
-      if (json.code !== 200 || !json.data) throw new Error('invalid response')
+      const result = await fetchPrayerTimes(target, controller.signal)
+      if (currentRequest !== requestRef.current) return
 
-      setTimings(json.data.timings)
-      const month = json.data.date.hijri.month.ar || json.data.date.hijri.month.en
+      setTimings(result.timings)
       setHijri(
-        `${formatCount(Number(json.data.date.hijri.day))} ${month} ${formatCount(Number(json.data.date.hijri.year))} ${ui.prayer.ah}`,
+        `${formatCount(Number(result.hijri.day))} ${result.hijri.month} ${formatCount(Number(result.hijri.year))} ${ui.prayer.ah}`,
       )
-      setLocationLabel(label)
-      setAddressInput(label)
+      setLocationLabel(target.kind === 'city' ? cityLocationLabel(target.city) : ui.prayer.useLocation)
+      setCalculationNote(methodNote(target))
     } catch {
-      if (request === requestRef.current) {
-        setTimings(null)
-        setError(ui.prayer.error)
-      }
+      if (controller.signal.aborted || currentRequest !== requestRef.current) return
+      setTimings(null)
+      setError(ui.prayer.error)
     } finally {
-      if (request === requestRef.current) setLoading(false)
+      if (currentRequest === requestRef.current) setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void loadTimings(location)
-  }, [loadTimings, location])
+    void load(request)
+  }, [load, request])
 
-  const selectCity = (city: CityOption) => {
+  const filteredCities = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return PRAYER_CITIES
+    return PRAYER_CITIES.filter((city) =>
+      [city.label, city.countryLabel, city.city, city.country].some((value) =>
+        value.toLowerCase().includes(needle),
+      ),
+    )
+  }, [query])
+
+  const selectCity = (city: PrayerCity) => {
     setStatus('')
     setCityOpen(false)
-    setAddressInput(city.label)
-    setLocation({ kind: 'address', value: city.label })
-  }
-
-  const handleAddressSubmit = (event: FormEvent) => {
-    event.preventDefault()
-    setCityOpen(false)
-    const value = addressInput.trim()
-    if (!value) {
-      setError(ui.prayer.empty)
-      return
-    }
-    setStatus('')
-    setLocation({ kind: 'address', value })
+    setQuery(cityLocationLabel(city))
+    setSelection({ id: city.id })
+    setRequest({ kind: 'city', city })
   }
 
   const handleLocate = () => {
     if (!('geolocation' in navigator)) {
       setStatus(ui.prayer.locationDenied)
-      setLocation(DEFAULT_LOCATION)
       return
     }
+
     setLocating(true)
     setError('')
     setStatus('')
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false)
-        setLocation({
+        setCityOpen(false)
+        setQuery(ui.prayer.useLocation)
+        setRequest({
           kind: 'coords',
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
-          label: ui.prayer.useLocation,
         })
       },
       () => {
         setLocating(false)
         setStatus(ui.prayer.locationDenied)
-        setLocation(DEFAULT_LOCATION)
+        setQuery(cityLocationLabel(DEFAULT_PRAYER_CITY))
+        setSelection({ id: DEFAULT_PRAYER_CITY.id })
+        setRequest({ kind: 'city', city: DEFAULT_PRAYER_CITY })
       },
       { timeout: 8000, maximumAge: 600_000 },
     )
@@ -227,12 +185,12 @@ export function PrayerTimesCard() {
   const prayers = useMemo<PrayerRow[]>(() => {
     if (!timings) return []
     return [
-      { id: 'Fajr', name: PRAYER_NAMES.Fajr, time: cleanTime(timings.Fajr), icon: CloudSun },
-      { id: 'Sunrise', name: PRAYER_NAMES.Sunrise, time: cleanTime(timings.Sunrise), icon: Sunrise },
-      { id: 'Dhuhr', name: PRAYER_NAMES.Dhuhr, time: cleanTime(timings.Dhuhr), icon: Sun },
-      { id: 'Asr', name: PRAYER_NAMES.Asr, time: cleanTime(timings.Asr), icon: Sun },
-      { id: 'Maghrib', name: PRAYER_NAMES.Maghrib, time: cleanTime(timings.Maghrib), icon: Sunset },
-      { id: 'Isha', name: PRAYER_NAMES.Isha, time: cleanTime(timings.Isha), icon: MoonStar },
+      { id: 'Fajr', name: PRAYER_NAMES.Fajr, time: timings.Fajr, icon: CloudSun },
+      { id: 'Sunrise', name: PRAYER_NAMES.Sunrise, time: timings.Sunrise, icon: Sunrise },
+      { id: 'Dhuhr', name: PRAYER_NAMES.Dhuhr, time: timings.Dhuhr, icon: Sun },
+      { id: 'Asr', name: PRAYER_NAMES.Asr, time: timings.Asr, icon: Sun },
+      { id: 'Maghrib', name: PRAYER_NAMES.Maghrib, time: timings.Maghrib, icon: Sunset },
+      { id: 'Isha', name: PRAYER_NAMES.Isha, time: timings.Isha, icon: MoonStar },
     ]
   }, [timings])
 
@@ -246,7 +204,7 @@ export function PrayerTimesCard() {
   }, [prayers, now])
 
   return (
-    <section className="prayer-times-card" aria-labelledby="prayer-heading">
+    <section className="prayer-times-card" id="prayer-times" aria-labelledby="prayer-heading">
       <div className="prayer-times-head">
         <div>
           <span className="section-kicker">
@@ -259,6 +217,7 @@ export function PrayerTimesCard() {
             {hijri && <span className="prayer-times-dot">·</span>}
             {hijri && <span>{hijri}</span>}
           </p>
+          <p className="prayer-method-note" dir="rtl" lang="ar">{calculationNote}</p>
         </div>
         <div className="prayer-times-current">
           <span className="prayer-times-current-label">
@@ -273,20 +232,24 @@ export function PrayerTimesCard() {
         </div>
       </div>
 
-      <form className="prayer-location-form" onSubmit={handleAddressSubmit}>
+      <div className="prayer-location-form">
         <label htmlFor="prayer-city" dir="rtl" lang="ar">{ui.prayer.cityLabel}</label>
         <div className="prayer-location-row" ref={cityBoxRef}>
           <div className="prayer-city-field">
             <input
               id="prayer-city"
-              value={addressInput}
+              value={query}
               onChange={(event) => {
-                setAddressInput(event.target.value)
+                setQuery(event.target.value)
                 setCityOpen(true)
               }}
               onFocus={() => setCityOpen(true)}
               onKeyDown={(event) => {
                 if (event.key === 'Escape') setCityOpen(false)
+                if (event.key === 'Enter' && cityOpen && filteredCities[0]) {
+                  event.preventDefault()
+                  selectCity(filteredCities[0])
+                }
               }}
               placeholder={ui.prayer.cityPlaceholder}
               autoComplete="off"
@@ -301,21 +264,20 @@ export function PrayerTimesCard() {
                 ) : (
                   filteredCities.map((city) => (
                     <button
-                      key={city.label}
+                      key={city.id}
                       type="button"
                       role="option"
-                      aria-selected={addressInput === city.label}
+                      aria-selected={request.kind === 'city' && request.city.id === city.id}
                       onClick={() => selectCity(city)}
                       onPointerDown={(event) => event.preventDefault()}
                     >
-                      {city.label}
+                      {cityLocationLabel(city)}
                     </button>
                   ))
                 )}
               </div>
             )}
           </div>
-          <button className="prayer-submit" type="submit" dir="rtl" lang="ar">{ui.prayer.showTimes}</button>
           <button
             className="prayer-locate"
             type="button"
@@ -329,10 +291,23 @@ export function PrayerTimesCard() {
             {locating ? ui.prayer.locating : ui.prayer.useLocation}
           </button>
         </div>
-      </form>
+      </div>
 
       {status && <div className="prayer-times-status prayer-times-status--notice" role="status">{status}</div>}
-      {error && <div className="prayer-times-status" role="alert">{error}</div>}
+      {error && (
+        <div className="prayer-times-status" role="alert">
+          <span>{error}</span>
+          <button
+            type="button"
+            className="prayer-retry"
+            onClick={() => void load(request, true)}
+            dir="rtl"
+            lang="ar"
+          >
+            <RefreshCw size={14} /> {ui.pages.juzError}
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="prayer-times-grid" aria-hidden="true">

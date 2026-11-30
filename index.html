@@ -17,9 +17,31 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://api.alquran.cloud" />
     <title>نور — مستكشف القرآن</title>
+    <style>
+      html, body { margin: 0; background: #0c1713; color: #f5f2e9; }
+      #noor-boot {
+        min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+        font-family: "Tajawal", system-ui, sans-serif; text-align: center;
+      }
+      #noor-boot .boot-mark {
+        width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px;
+        display: grid; place-items: center; color: #d4af66; font-size: 26px;
+        border: 1px solid rgba(212, 175, 102, 0.35); background: rgba(212, 175, 102, 0.08);
+      }
+      #noor-boot strong { display: block; font-size: 17px; margin-bottom: 6px; }
+      #noor-boot span { color: #a6b5aa; font-size: 12px; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="noor-boot" role="status" aria-live="polite">
+        <div>
+          <div class="boot-mark" aria-hidden="true">ن</div>
+          <strong>نور</strong>
+          <span>جارٍ تجهيز مساحتك الهادئة...</span>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

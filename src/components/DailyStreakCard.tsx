@@ -10,6 +10,7 @@ import {
 interface DailyStreakCardProps {
   progress: ReadingProgressState
   onContinue: () => void
+  onOpenPersonalKhatmah: () => void
 }
 
 const WEEK_LABELS = [
@@ -22,7 +23,7 @@ const WEEK_LABELS = [
   ui.streak.saturday,
 ]
 
-export function DailyStreakCard({ progress, onContinue }: DailyStreakCardProps) {
+export function DailyStreakCard({ progress, onContinue, onOpenPersonalKhatmah }: DailyStreakCardProps) {
   const streak = useMemo(() => calculateStreak(progress.activityByDate), [progress.activityByDate])
   const todayKey = getLocalDateKey()
   const readToday = Boolean(progress.activityByDate[todayKey])
@@ -53,10 +54,15 @@ export function DailyStreakCard({ progress, onContinue }: DailyStreakCardProps) 
             {readToday ? ui.streak.readToday : ui.streak.noRead}
           </p>
         </div>
-        <button className="text-button" onClick={onContinue}>
-          {ui.streak.action}
-          <ArrowLeft size={16} />
-        </button>
+        <div className="daily-streak-actions">
+          <button className="text-button" onClick={onOpenPersonalKhatmah} dir="rtl" lang="ar">
+            {ui.home.personalKhatmah}
+          </button>
+          <button className="text-button" onClick={onContinue}>
+            {ui.streak.action}
+            <ArrowLeft size={16} />
+          </button>
+        </div>
       </div>
 
       <div className="streak-stats">

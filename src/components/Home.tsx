@@ -1,4 +1,4 @@
-import { ArrowLeft, Bookmark, CircleDot, Layers3, Search, Sparkles } from 'lucide-react'
+import { ArrowLeft, Search, Sparkles } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatCount, ui } from '../lib/i18n'
 import type { ReadingProgressState } from '../lib/readingProgress'
@@ -7,39 +7,30 @@ import { ContinueReadingCard } from './ContinueReadingCard'
 import { DailyStreakCard } from './DailyStreakCard'
 import { InstallAppCard } from './InstallAppCard'
 import { PrayerTimesCard } from './PrayerTimesCard'
-import { ReadingProgressCard } from './ReadingProgressCard'
 
 interface HomeProps {
   surahs: SurahSummary[]
   loading: boolean
   lastRead: LastRead | null
-  bookmarksCount: number
   onOpenSurah: (number: number, ayah?: number) => void
   onNavigate: (view: View) => void
   onSearch: () => void
   onToast: (message: string) => void
   readingProgress: ReadingProgressState
-  onStartKhatmah: (targetDays: number) => void
-  onCompleteKhatmah: () => void
-  onAbandonKhatmah: () => void
+  onOpenPersonalKhatmah: () => void
   feelings?: ReactNode
-  khatmah?: ReactNode
 }
 
 export function Home({
   surahs,
   lastRead,
-  bookmarksCount,
   onOpenSurah,
   onNavigate,
   onSearch,
   onToast,
   readingProgress,
-  onStartKhatmah,
-  onCompleteKhatmah,
-  onAbandonKhatmah,
+  onOpenPersonalKhatmah,
   feelings,
-  khatmah,
 }: HomeProps) {
   return (
     <div className="page home-page">
@@ -100,65 +91,8 @@ export function Home({
       <DailyStreakCard
         progress={readingProgress}
         onContinue={() => onOpenSurah(lastRead?.surah || 1, lastRead?.ayah)}
+        onOpenPersonalKhatmah={onOpenPersonalKhatmah}
       />
-
-      <section className="explore-section" aria-labelledby="explore-heading">
-        <div className="section-head">
-          <div>
-            <span className="section-kicker">{ui.home.exploreKicker}</span>
-            <h2 id="explore-heading" dir="rtl" lang="ar">{ui.home.exploreTitle}</h2>
-            <p className="explore-description" dir="rtl" lang="ar">{ui.home.exploreDescription}</p>
-          </div>
-        </div>
-
-        <div className="quick-grid">
-          <button className="quick-card" onClick={() => onNavigate('juz')}>
-            <span className="quick-icon quick-icon--gold"><Layers3 size={18} /></span>
-            <span className="quick-card-text">
-              <strong>{ui.home.quickJuz}</strong>
-              <small>{ui.home.quickJuzMeta}</small>
-            </span>
-            <ArrowLeft size={17} className="quick-arrow" />
-          </button>
-          <button className="quick-card" onClick={() => onNavigate('bookmarks')}>
-            <span className="quick-icon quick-icon--blue"><Bookmark size={18} /></span>
-            <span className="quick-card-text">
-              <strong>{ui.home.quickBookmarks}</strong>
-              <small>
-                {formatCount(bookmarksCount)} {ui.pages.ayah}
-              </small>
-            </span>
-            <ArrowLeft size={17} className="quick-arrow" />
-          </button>
-          <button className="quick-card" onClick={() => onNavigate('tasbih')}>
-            <span className="quick-icon quick-icon--gold"><CircleDot size={18} /></span>
-            <span className="quick-card-text">
-              <strong>{ui.home.quickTasbih}</strong>
-              <small>{ui.home.quickTasbihMeta}</small>
-            </span>
-            <ArrowLeft size={17} className="quick-arrow" />
-          </button>
-        </div>
-
-        <div className="explore-personal-khatmah">
-          <ReadingProgressCard
-            progress={readingProgress}
-            onStartKhatmah={onStartKhatmah}
-            onCompleteKhatmah={onCompleteKhatmah}
-            onAbandonKhatmah={onAbandonKhatmah}
-            onContinue={() => onOpenSurah(lastRead?.surah || 1, lastRead?.ayah)}
-          />
-        </div>
-
-        {khatmah}
-
-        <div className="explore-browse">
-          <button className="primary-button" onClick={() => onNavigate('surahs')} dir="rtl" lang="ar">
-            {ui.home.browseAllSurahs}
-            <ArrowLeft size={17} />
-          </button>
-        </div>
-      </section>
 
       <InstallAppCard onToast={onToast} />
     </div>

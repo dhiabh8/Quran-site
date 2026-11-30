@@ -6,13 +6,13 @@ import { FeelingResults } from './components/FeelingResults'
 import { FeelingsHome } from './components/FeelingsHome'
 import { Home } from './components/Home'
 import { Juz } from './components/Juz'
-import { KhatmahHome } from './components/khatmah/KhatmahHome'
 import { KhatmahList } from './components/khatmah/KhatmahList'
 import { KhatmahPage } from './components/khatmah/KhatmahPage'
 import { Reader } from './components/Reader'
 import { SearchOverlay } from './components/SearchOverlay'
 import { DEFAULT_SETTINGS, SettingsDrawer } from './components/SettingsDrawer'
 import { Sidebar } from './components/Sidebar'
+import { PersonalKhatmahSheet } from './components/PersonalKhatmahSheet'
 import { Surahs } from './components/Surahs'
 import { Tasbih } from './components/Tasbih'
 import { Topbar } from './components/Topbar'
@@ -59,6 +59,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [personalKhatmahOpen, setPersonalKhatmahOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [feelingId, setFeelingId] = useState<FeelingId | null>(null)
   const [surahDetail, setSurahDetail] = useState<SurahDetail | null>(null)
@@ -257,6 +258,30 @@ export default function App() {
     openFeelingsIndex()
   }
 
+  const openPrayerTimes = () => {
+    navigate('home')
+    window.setTimeout(() => {
+      document.getElementById('prayer-times')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+  }
+
+  const startPersonalKhatmah = (days: number) => {
+    const surahName = surahs.find((item) => item.number === 1)?.name || 'سُورَةُ الفَاتِحَةِ'
+    const pos = lastRead ?? { surah: 1, ayah: 1, surahName, timestamp: Date.now() }
+    startKhatmahPlan(days, pos)
+    showToast(ui.khatmah.startedToast)
+  }
+
+  const completePersonalKhatmah = () => {
+    completeKhatmahPlan()
+    showToast(ui.khatmah.completedToast)
+  }
+
+  const abandonPersonalKhatmah = () => {
+    abandonKhatmahPlan()
+    showToast(ui.khatmah.resetToast)
+  }
+
   const saveFeelingCollection = (items: VerseLookup[]) => {
     const additions: Bookmark[] = items
       .filter((verse) => !bookmarks.some((item) => item.key === `${verse.surah}:${verse.ayah}`))
@@ -437,28 +462,13 @@ export default function App() {
               surahs={surahs}
               loading={surahsLoading}
               lastRead={lastRead}
-              bookmarksCount={bookmarks.length}
               onOpenSurah={(number, ayah) => openSurah(number, ayah)}
               onNavigate={navigate}
               onSearch={() => setSearchOpen(true)}
               onToast={showToast}
               readingProgress={readingProgressState}
-              onStartKhatmah={(days) => {
-                const surahName = surahs.find((item) => item.number === 1)?.name || 'سُورَةُ الفَاتِحَةِ'
-                const pos = lastRead ?? { surah: 1, ayah: 1, surahName, timestamp: Date.now() }
-                startKhatmahPlan(days, pos)
-                showToast(ui.khatmah.startedToast)
-              }}
-              onCompleteKhatmah={() => {
-                completeKhatmahPlan()
-                showToast(ui.khatmah.completedToast)
-              }}
-              onAbandonKhatmah={() => {
-                abandonKhatmahPlan()
-                showToast(ui.khatmah.resetToast)
-              }}
+              onOpenPersonalKhatmah={() => setPersonalKhatmahOpen(true)}
               feelings={<FeelingsHome compact onSelect={openFeeling} recent={recentFeelings} onViewAll={openFeelingsIndex} />}
-              khatmah={<KhatmahHome configured={isSupabaseConfigured} onOpen={() => navigate('khatmahs')} />}
             />
           )}
           {view === 'surahs' && (
@@ -599,10 +609,24 @@ export default function App() {
         />
       )}
 
+      <PersonalKhatmahSheet
+        open={personalKhatmahOpen}
+        progress={readingProgressState}
+        onClose={() => setPersonalKhatmahOpen(false)}
+        onContinue={() => {
+          setPersonalKhatmahOpen(false)
+          openSurah(lastRead?.surah || 1, lastRead?.ayah)
+        }}
+        onStartKhatmah={startPersonalKhatmah}
+        onCompleteKhatmah={completePersonalKhatmah}
+        onAbandonKhatmah={abandonPersonalKhatmah}
+      />
+
       <BottomNav
         view={view}
         onNavigate={navigate}
         onSettings={() => setSettingsOpen(true)}
+        onOpenPrayerTimes={openPrayerTimes}
       />
 
       {toast && <div className="toast">{toast}</div>}

@@ -1,4 +1,15 @@
-import { Bookmark, BookOpen, CircleDot, Home, Layers3, Settings2, Users, X } from 'lucide-react'
+import {
+  BookOpen,
+  Bookmark,
+  CircleDot,
+  Clock3,
+  Home,
+  Layers3,
+  Settings2,
+  Sparkles,
+  Users,
+  X,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { ui } from '../lib/i18n'
@@ -8,17 +19,17 @@ interface BottomNavProps {
   view: View
   onNavigate: (view: View) => void
   onSettings: () => void
+  onOpenPrayerTimes: () => void
 }
-
-const MORE_ITEMS: Array<{ id: View; label: string; icon: typeof Layers3 }> = [
-  { id: 'juz', label: ui.nav.juz, icon: Layers3 },
-  { id: 'tasbih', label: ui.nav.tasbih, icon: CircleDot },
-  { id: 'khatmahs', label: ui.nav.sharedKhatmah, icon: Users },
-]
 
 const MORE_VIEWS: View[] = ['juz', 'tasbih', 'khatmahs', 'khatmah']
 
-export function BottomNav({ view, onNavigate, onSettings }: BottomNavProps) {
+export function BottomNav({
+  view,
+  onNavigate,
+  onSettings,
+  onOpenPrayerTimes,
+}: BottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   const lastTouchAt = useRef(0)
   const moreActive = MORE_VIEWS.includes(view)
@@ -56,10 +67,34 @@ export function BottomNav({ view, onNavigate, onSettings }: BottomNavProps) {
     setMoreOpen(false)
   }
 
+  const run = (action: () => void) => {
+    action()
+    setMoreOpen(false)
+  }
+
   const openSettings = () => {
     onSettings()
     setMoreOpen(false)
   }
+
+  const moreButton = (
+    label: string,
+    Icon: typeof Layers3,
+    action: () => void,
+    isActive = false,
+    className = 'more-sheet-item',
+  ) => (
+    <button
+      className={`${className} ${isActive ? 'more-sheet-item--active' : ''}`}
+      onClick={() => click(action)}
+      onPointerDown={(event) => press(event, action)}
+      dir="rtl"
+      lang="ar"
+    >
+      <Icon size={19} strokeWidth={1.8} />
+      <span>{label}</span>
+    </button>
+  )
 
   return (
     <>
@@ -85,30 +120,44 @@ export function BottomNav({ view, onNavigate, onSettings }: BottomNavProps) {
               <X size={18} />
             </button>
           </div>
-          <div className="more-sheet-list">
-            {MORE_ITEMS.map((item) => {
-              const Icon = item.icon
-              const action = () => go(item.id)
-              return (
-                <button
-                  key={item.id}
-                  className={`more-sheet-item ${view === item.id || (item.id === 'khatmahs' && view === 'khatmah') ? 'more-sheet-item--active' : ''}`}
-                  onClick={() => click(action)}
-                  onPointerDown={(event) => press(event, action)}
-                >
-                  <Icon size={20} strokeWidth={1.8} />
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
-            <button
-              className="more-sheet-item"
-              onClick={() => click(openSettings)}
-              onPointerDown={(event) => press(event, openSettings)}
-            >
-              <Settings2 size={20} strokeWidth={1.8} />
-              <span>{ui.nav.settings}</span>
-            </button>
+
+          <div className="more-sheet-groups">
+            <section className="more-sheet-group" aria-labelledby="more-group-read">
+              <h3 id="more-group-read">{ui.moreGroups.readExplore}</h3>
+              <div className="more-sheet-grid">
+                {moreButton(ui.moreGroups.browseAllSurahs, BookOpen, () => go('surahs'), view === 'surahs' || view === 'reader')}
+                {moreButton(ui.moreGroups.exploreJuz, Layers3, () => go('juz'), view === 'juz')}
+                {moreButton(ui.moreGroups.featuredSurahs, Sparkles, () => go('surahs'))}
+              </div>
+            </section>
+
+            <section className="more-sheet-group" aria-labelledby="more-group-worship">
+              <h3 id="more-group-worship">{ui.moreGroups.worshipCommunity}</h3>
+              <button
+                className="more-sheet-featured"
+                onClick={() => click(() => go('khatmahs'))}
+                onPointerDown={(event) => press(event, () => go('khatmahs'))}
+                dir="rtl"
+                lang="ar"
+              >
+                <span className="more-sheet-featured-icon"><Users size={22} strokeWidth={1.8} /></span>
+                <span className="more-sheet-featured-text">
+                  <strong>{ui.moreGroups.sharedKhatmahTitle}</strong>
+                  <small>{ui.moreGroups.sharedKhatmahDescription}</small>
+                </span>
+              </button>
+              <div className="more-sheet-grid">
+                {moreButton(ui.nav.tasbih, CircleDot, () => go('tasbih'), view === 'tasbih')}
+                {moreButton(ui.moreGroups.prayerTimes, Clock3, () => run(onOpenPrayerTimes))}
+              </div>
+            </section>
+
+            <section className="more-sheet-group" aria-labelledby="more-group-settings">
+              <h3 id="more-group-settings">{ui.moreGroups.settingsApp}</h3>
+              <div className="more-sheet-grid more-sheet-grid--single">
+                {moreButton(ui.nav.settings, Settings2, openSettings)}
+              </div>
+            </section>
           </div>
         </div>
       )}
